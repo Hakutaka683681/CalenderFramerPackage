@@ -1,6 +1,15 @@
 CalenderFramer Desktop CHANGELOG
 ================================
 
+v0.3 (2026-12-25)
+-----------------
+- 設定 JSON (schemaVersion: 2) 双方向互換シリアライザ (ProjectSerializer / SettingsEnvelope / NormalizedSettingsData) を実装。
+  HTML v2.0 との往復互換、v1.5 単一 fontScale フォールバック、v1->v2 割当配列マイグレーション、未知フィールド無視に対応。
+- AutoAssignService (空き枠順次割当・EXIF 撮影月自動割当・既存使用中 ID 除外) を実装。
+- StateSnapshot / HistoryManager (最大 30 手 Undo/Redo・トランザクション結合・ホイールデバウンス・FlushPending・参照 ID 収集) を実装。
+- CalendarStore (単一信頼ソース、全操作メソッド、均質 Slots[4] 引き継ぎ、色入口正規化、ToolbarOnly 通知、ソフト削除アーカイブ & GC) を実装。
+- ProjectSerializer および CalendarStore / HistoryManager の xUnit 単体テストを追加。
+
 v0.2 (2026-12-25)
 -----------------
 - Git 管理用 README を README.md へ移行し、リリースパッケージ発行時に README.txt / CHANGELOG.txt を
