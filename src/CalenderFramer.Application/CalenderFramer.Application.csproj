@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>CalenderFramer.Application</RootNamespace>
+    <AssemblyName>CalenderFramer.Application</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\CalenderFramer.Core\CalenderFramer.Core.csproj" />
+  </ItemGroup>
+</Project>

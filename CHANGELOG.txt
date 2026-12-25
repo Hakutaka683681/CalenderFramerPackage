@@ -1,0 +1,17 @@
+CalenderFramer Desktop CHANGELOG
+================================
+
+v0.1 (2026-12-25)
+-----------------
+- 4層単方向依存ソリューション (CalenderFramer.sln / 7 プロジェクト) および Directory.Build.props を構築。
+- OFL 1.1 静的 .ttf フォント 5 スタイル・14 ファイルとライセンス文書 (Assets/Fonts/, Assets/Licenses/) を同梱。
+- 定数・プリセット・ドメインモデル・Wire 文字列変換を実装:
+  - 12 用紙サイズプリセット + 塗りたし +3mm 相互ペア
+  - 5 コラージュ、5 フォントスタイル、曜日 6 種、月名 7 種、3 方式、4 配置テンプレート、4 標準同梱テンプレート
+  - HexColor 厳密正規化 (#RRGGBB 大文字 7 文字) を全色プロパティの入口で強制
+  - Units 単位換算 (mm / px / pt / PDF 座標 / 安全キャンバス上限クランプ)
+  - FallbackTextMeasurer (書記素クラスタ単位フォールバック計測)
+- HolidayEngine (日本の国民の祝日・振替休日・国民の休日・2020/2021 五輪特例・1980〜2099 年春分/秋分)、
+  CalendarGenerator (固定 6 週 42 セル・任意開始月年またぎ)、LabelFormatter を実装。
+- Application (StateChangeScope)、Infrastructure (BundledFontCatalog)、Desktop (Avalonia ダーク最小骨格) を作成。
+- Core / Application / Infrastructure 向け xUnit 単体テスト・層依存検証・同梱静的 TTF 実ロード/グリフ検証を実装。

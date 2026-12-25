@@ -1,0 +1,43 @@
+# =============================================================================
+# CalenderFramer C# Package - Git Ignore Rules (Q5 Compliance)
+# =============================================================================
+
+# Project documentation & compliance notes (Q5: excluded from Git tracking)
+/[Dd]ocs/
+
+# Reference HTML v2.0 app & test image assets
+/テスト用/
+
+# Local past-version release ZIP backups (Q5: excluded from Git tracking)
+/[Bb]ackups/
+
+# Portable mode local runtime data & flag
+/[Dd]ata/
+portable.flag
+
+# .NET / MSBuild build outputs
+[Bb]in/
+[Oo]bj/
+[Tt]est[Rr]esults/
+[Pp]ublish/
+*.nupkg
+*.snupkg
+
+# IDE / Editor directories & user files
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Temporary & atomic backup files
+*.tmp
+*.bak
+*.log
+
+# OS metadata
+Thumbs.db
+Desktop.ini
+.DS_Store

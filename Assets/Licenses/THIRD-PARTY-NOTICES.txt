@@ -1,0 +1,58 @@
+THIRD-PARTY NOTICES
+===================
+
+This software bundles the following open-source fonts and libraries.
+
+-------------------------------------------------------------------------------
+1. Bundled Fonts (SIL Open Font License 1.1)
+-------------------------------------------------------------------------------
+
+- Noto Sans JP (Regular / Medium / Bold)
+  License: SIL Open Font License 1.1 (see OFL-NotoSansJP.txt)
+  Source:  https://github.com/notofonts/noto-cjk / Google Fonts
+
+- Noto Serif JP (Regular / Medium / Bold)
+  License: SIL Open Font License 1.1 (see OFL-NotoSerifJP.txt)
+  Source:  https://github.com/notofonts/noto-cjk / Google Fonts
+
+- M PLUS Rounded 1c (Regular / Medium / Bold)
+  License: SIL Open Font License 1.1 (see OFL-MPLUSRounded1c.txt)
+  Source:  https://github.com/coz-m/MPLUS_FONTS / Google Fonts
+
+- Lora (Regular / Medium / Bold)
+  License: SIL Open Font License 1.1 (see OFL-Lora.txt)
+  Source:  https://github.com/cyrealtype/Lora-Cyrillic / Google Fonts
+
+- BIZ UDGothic (Regular / Bold)
+  License: SIL Open Font License 1.1 (see OFL-BIZUDGothic.txt)
+  Source:  https://github.com/googlefonts/morisawa-biz-ud-gothic / Google Fonts
+
+-------------------------------------------------------------------------------
+2. Runtime & Test NuGet Packages
+-------------------------------------------------------------------------------
+
+- Avalonia (Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent, Avalonia.Skia, Avalonia.Fonts.Inter)
+  Version: 11.3.24
+  License: MIT License
+  Project: https://github.com/AvaloniaUI/Avalonia
+
+- SkiaSharp / SkiaSharp.NativeAssets.Win32
+  Version: 2.88.9
+  License: MIT License
+  Project: https://github.com/mono/SkiaSharp
+
+- CommunityToolkit.Mvvm
+  Version: 8.4.0
+  License: MIT License
+  Project: https://github.com/CommunityToolkit/dotnet
+
+- Microsoft.Extensions.DependencyInjection
+  Version: 8.0.1
+  License: MIT License
+  Project: https://github.com/dotnet/runtime
+
+- xUnit / Microsoft.NET.Test.Sdk / FluentAssertions / Docnet.Core (test projects only)
+  - xUnit (Apache-2.0): https://github.com/xunit/xunit
+  - Microsoft.NET.Test.Sdk (MIT): https://github.com/microsoft/vstest
+  - FluentAssertions 6.12.2 (Apache-2.0): https://github.com/fluentassertions/fluentassertions
+  - Docnet.Core 2.6.0 (MIT): https://github.com/GowenGit/docnet

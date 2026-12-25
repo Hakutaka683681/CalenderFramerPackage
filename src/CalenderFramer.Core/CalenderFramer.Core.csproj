@@ -1,0 +1,6 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>CalenderFramer.Core</RootNamespace>
+    <AssemblyName>CalenderFramer.Core</AssemblyName>
+  </PropertyGroup>
+</Project>
