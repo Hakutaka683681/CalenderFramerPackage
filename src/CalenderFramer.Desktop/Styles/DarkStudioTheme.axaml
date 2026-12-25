@@ -1,0 +1,193 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Styles.Resources>
+    <!-- HTML v2.0 :root カラートークン -->
+    <Color x:Key="CfBgAppColor">#0F172A</Color>
+    <Color x:Key="CfBgPanelColor">#1E293B</Color>
+    <Color x:Key="CfBgElevatedColor">#273449</Color>
+    <Color x:Key="CfBgInputColor">#0F172A</Color>
+    <Color x:Key="CfBgMatColor">#141C2B</Color>
+    <Color x:Key="CfBorderSubtleColor">#334155</Color>
+    <Color x:Key="CfBorderStrongColor">#475569</Color>
+    <Color x:Key="CfTextPrimaryColor">#F8FAFC</Color>
+    <Color x:Key="CfTextSecondaryColor">#CBD5E1</Color>
+    <Color x:Key="CfTextMutedColor">#94A3B8</Color>
+    <Color x:Key="CfAccentColor">#38BDF8</Color>
+    <Color x:Key="CfAccentHoverColor">#0EA5E9</Color>
+    <Color x:Key="CfOkColor">#22C55E</Color>
+    <Color x:Key="CfWarnColor">#F59E0B</Color>
+    <Color x:Key="CfDangerColor">#EF4444</Color>
+
+    <SolidColorBrush x:Key="CfBgApp" Color="{StaticResource CfBgAppColor}" />
+    <SolidColorBrush x:Key="CfBgPanel" Color="{StaticResource CfBgPanelColor}" />
+    <SolidColorBrush x:Key="CfBgElevated" Color="{StaticResource CfBgElevatedColor}" />
+    <SolidColorBrush x:Key="CfBgInput" Color="{StaticResource CfBgInputColor}" />
+    <SolidColorBrush x:Key="CfBgMat" Color="{StaticResource CfBgMatColor}" />
+    <SolidColorBrush x:Key="CfBorderSubtle" Color="{StaticResource CfBorderSubtleColor}" />
+    <SolidColorBrush x:Key="CfBorderStrong" Color="{StaticResource CfBorderStrongColor}" />
+    <SolidColorBrush x:Key="CfTextPrimary" Color="{StaticResource CfTextPrimaryColor}" />
+    <SolidColorBrush x:Key="CfTextSecondary" Color="{StaticResource CfTextSecondaryColor}" />
+    <SolidColorBrush x:Key="CfTextMuted" Color="{StaticResource CfTextMutedColor}" />
+    <SolidColorBrush x:Key="CfAccent" Color="{StaticResource CfAccentColor}" />
+    <SolidColorBrush x:Key="CfAccentHover" Color="{StaticResource CfAccentHoverColor}" />
+    <SolidColorBrush x:Key="CfAccentSoft" Color="#2438BDF8" />
+    <SolidColorBrush x:Key="CfOk" Color="{StaticResource CfOkColor}" />
+    <SolidColorBrush x:Key="CfOkSoft" Color="#2922C55E" />
+    <SolidColorBrush x:Key="CfWarn" Color="{StaticResource CfWarnColor}" />
+    <SolidColorBrush x:Key="CfWarnSoft" Color="#29F59E0B" />
+    <SolidColorBrush x:Key="CfDanger" Color="{StaticResource CfDangerColor}" />
+    <SolidColorBrush x:Key="CfDangerSoft" Color="#29EF4444" />
+    <SolidColorBrush x:Key="CfAccentTextDark" Color="#082F49" />
+  </Styles.Resources>
+
+  <!-- ベーステキスト -->
+  <Style Selector="Window">
+    <Setter Property="Background" Value="{StaticResource CfBgApp}" />
+    <Setter Property="Foreground" Value="{StaticResource CfTextPrimary}" />
+    <Setter Property="FontSize" Value="13" />
+    <Setter Property="FontFamily" Value="Noto Sans JP, Yu Gothic UI, Meiryo, Inter, sans-serif" />
+  </Style>
+
+  <!-- 共通ボタン -->
+  <Style Selector="Button.cf-btn">
+    <Setter Property="Background" Value="{StaticResource CfBgElevated}" />
+    <Setter Property="Foreground" Value="{StaticResource CfTextPrimary}" />
+    <Setter Property="BorderBrush" Value="{StaticResource CfBorderStrong}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="11,5" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="FontSize" Value="12.5" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="VerticalContentAlignment" Value="Center" />
+  </Style>
+  <Style Selector="Button.cf-btn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#334155" />
+    <Setter Property="BorderBrush" Value="#64748B" />
+  </Style>
+  <Style Selector="Button.cf-btn:disabled">
+    <Setter Property="Opacity" Value="0.45" />
+  </Style>
+
+  <Style Selector="Button.cf-btn-primary">
+    <Setter Property="Background" Value="{StaticResource CfAccent}" />
+    <Setter Property="Foreground" Value="{StaticResource CfAccentTextDark}" />
+    <Setter Property="BorderBrush" Value="{StaticResource CfAccent}" />
+  </Style>
+  <Style Selector="Button.cf-btn-primary:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource CfAccentHover}" />
+    <Setter Property="BorderBrush" Value="{StaticResource CfAccentHover}" />
+    <Setter Property="TextBlock.Foreground" Value="{StaticResource CfAccentTextDark}" />
+  </Style>
+
+  <Style Selector="Button.cf-btn-sm">
+    <Setter Property="Padding" Value="8,3" />
+    <Setter Property="FontSize" Value="11.5" />
+  </Style>
+
+  <Style Selector="Button.cf-btn-toggle.active">
+    <Setter Property="Background" Value="{StaticResource CfAccentSoft}" />
+    <Setter Property="BorderBrush" Value="{StaticResource CfAccent}" />
+    <Setter Property="Foreground" Value="#7DD3FC" />
+  </Style>
+
+  <Style Selector="Button.cf-icon-btn">
+    <Setter Property="Background" Value="{StaticResource CfBgElevated}" />
+    <Setter Property="Foreground" Value="{StaticResource CfTextSecondary}" />
+    <Setter Property="BorderBrush" Value="{StaticResource CfBorderSubtle}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Padding" Value="6,3" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.cf-icon-btn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#334155" />
+    <Setter Property="Foreground" Value="{StaticResource CfTextPrimary}" />
+  </Style>
+  <Style Selector="Button.cf-icon-btn:disabled">
+    <Setter Property="Opacity" Value="0.45" />
+  </Style>
+
+  <!-- セグメントボタン -->
+  <Style Selector="Button.cf-seg-btn">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource CfTextMuted}" />
+    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="CornerRadius" Value="4" />
+    <Setter Property="Padding" Value="8,5" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.cf-seg-btn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource CfTextPrimary}" />
+  </Style>
+  <Style Selector="Button.cf-seg-btn.active">
+    <Setter Property="Background" Value="{StaticResource CfAccent}" />
+    <Setter Property="Foreground" Value="{StaticResource CfAccentTextDark}" />
+  </Style>
+  <Style Selector="Button.cf-seg-btn.active:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource CfAccent}" />
+    <Setter Property="Foreground" Value="{StaticResource CfAccentTextDark}" />
+  </Style>
+
+  <!-- 右インスペクタ タブボタン -->
+  <Style Selector="Button.cf-tab-btn">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource CfTextMuted}" />
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="0,0,0,2" />
+    <Setter Property="CornerRadius" Value="0" />
+    <Setter Property="Padding" Value="4,10" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.cf-tab-btn:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Foreground" Value="{StaticResource CfTextPrimary}" />
+  </Style>
+  <Style Selector="Button.cf-tab-btn.active">
+    <Setter Property="Background" Value="{StaticResource CfBgPanel}" />
+    <Setter Property="Foreground" Value="{StaticResource CfAccent}" />
+    <Setter Property="BorderBrush" Value="{StaticResource CfAccent}" />
+  </Style>
+
+  <!-- クイック表紙ボタン -->
+  <Style Selector="Button.cf-cover-quick">
+    <Setter Property="Background" Value="#730F172A" />
+    <Setter Property="Foreground" Value="{StaticResource CfTextSecondary}" />
+    <Setter Property="BorderBrush" Value="{StaticResource CfBorderStrong}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="8,6" />
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+    <Setter Property="HorizontalContentAlignment" Value="Center" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.cf-cover-quick:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="{StaticResource CfAccentSoft}" />
+    <Setter Property="BorderBrush" Value="{StaticResource CfAccent}" />
+    <Setter Property="Foreground" Value="{StaticResource CfTextPrimary}" />
+  </Style>
+
+  <!-- ツールバー用 ComboBox -->
+  <Style Selector="ComboBox.cf-toolbar-select">
+    <Setter Property="Background" Value="{StaticResource CfBgInput}" />
+    <Setter Property="Foreground" Value="{StaticResource CfTextPrimary}" />
+    <Setter Property="BorderBrush" Value="{StaticResource CfBorderStrong}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="8,4" />
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+</Styles>

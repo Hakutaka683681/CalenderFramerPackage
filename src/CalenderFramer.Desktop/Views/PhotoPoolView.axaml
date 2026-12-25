@@ -1,0 +1,110 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CalenderFramer.Desktop.ViewModels"
+             x:Class="CalenderFramer.Desktop.Views.PhotoPoolView"
+             x:DataType="vm:PhotoPoolViewModel">
+  <Border BorderBrush="{StaticResource CfBorderSubtle}" BorderThickness="0,1,0,0">
+    <DockPanel LastChildFill="True">
+      <Border DockPanel.Dock="Top"
+              BorderBrush="{StaticResource CfBorderSubtle}"
+              BorderThickness="0,0,0,1"
+              Padding="12,9">
+        <DockPanel LastChildFill="True">
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4">
+            <Button Classes="cf-btn cf-btn-sm"
+                    Content="EXIF月割当"
+                    Command="{Binding ExifAutoAssignCommand}"
+                    ToolTip.Tip="JPEGのEXIF撮影月を読み取って対応する月のシートへ自動割当" />
+            <Button Classes="cf-btn cf-btn-sm"
+                    Content="読込"
+                    Command="{Binding AddPhotosCommand}" />
+          </StackPanel>
+          <TextBlock Text="{Binding HeaderTitle}"
+                     Foreground="{StaticResource CfTextSecondary}"
+                     FontSize="12"
+                     FontWeight="Bold"
+                     VerticalAlignment="Center" />
+        </DockPanel>
+      </Border>
+
+      <Button DockPanel.Dock="Top"
+              x:Name="PoolDropButton"
+              Command="{Binding AddPhotosCommand}"
+              Margin="8"
+              Padding="10"
+              CornerRadius="8"
+              Background="Transparent"
+              BorderBrush="{StaticResource CfBorderStrong}"
+              BorderThickness="1.5"
+              HorizontalAlignment="Stretch"
+              HorizontalContentAlignment="Center"
+              Cursor="Hand"
+              DragDrop.AllowDrop="True">
+        <TextBlock Text="ここに写真をドロップ&#x0a;またはクリックして選択 (JPG / PNG / WebP)"
+                   Foreground="{StaticResource CfTextMuted}"
+                   FontSize="11"
+                   TextAlignment="Center"
+                   LineHeight="16" />
+      </Button>
+
+      <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <ItemsControl ItemsSource="{Binding Items}" Margin="8,0,8,8">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="6" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:PhotoPoolItemViewModel">
+              <Border Background="{StaticResource CfBgInput}"
+                      BorderBrush="{StaticResource CfBorderSubtle}"
+                      BorderThickness="1"
+                      CornerRadius="6"
+                      Padding="6,5">
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                  <Border Grid.Column="0"
+                          Width="38"
+                          Height="38"
+                          CornerRadius="4"
+                          Background="#1E293B"
+                          ClipToBounds="True">
+                    <Image Source="{Binding Thumbnail}" Stretch="UniformToFill" />
+                  </Border>
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="1">
+                    <TextBlock Text="{Binding Name}"
+                               Foreground="{StaticResource CfTextPrimary}"
+                               FontSize="11"
+                               FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding DimensionsText}"
+                               Foreground="{StaticResource CfTextMuted}"
+                               FontSize="10" />
+                    <Border Background="#2938BDF8"
+                            CornerRadius="999"
+                            Padding="5,1"
+                            HorizontalAlignment="Left"
+                            IsVisible="{Binding HasExifDate}">
+                      <TextBlock Text="{Binding ExifBadgeText}"
+                                 Foreground="#7DD3FC"
+                                 FontSize="10"
+                                 FontWeight="SemiBold" />
+                    </Border>
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                    <Button Classes="cf-icon-btn"
+                            Content="配置"
+                            Command="{Binding AssignCommand}"
+                            ToolTip.Tip="現在選択中のシート / 枠へ配置" />
+                    <Button Classes="cf-icon-btn"
+                            Content="削除"
+                            Command="{Binding DeleteCommand}" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </DockPanel>
+  </Border>
+</UserControl>

@@ -1,0 +1,199 @@
+using Avalonia.Media;
+using CalenderFramer.Application.State;
+using CalenderFramer.Core.Calendar;
+using CalenderFramer.Core.Layout;
+using CalenderFramer.Core.Models;
+using CalenderFramer.Desktop.Services;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+
+namespace CalenderFramer.Desktop.ViewModels;
+
+public sealed partial class StageViewModel : ObservableObject
+{
+    private static readonly IBrush NeutralBg = new SolidColorBrush(Color.Parse("#273449"));
+    private static readonly IBrush NeutralBorder = new SolidColorBrush(Color.Parse("#334155"));
+    private static readonly IBrush NeutralFg = new SolidColorBrush(Color.Parse("#CBD5E1"));
+
+    private static readonly IBrush OkBg = new SolidColorBrush(Color.Parse("#2922C55E"));
+    private static readonly IBrush OkBorder = new SolidColorBrush(Color.Parse("#5922C55E"));
+    private static readonly IBrush OkFg = new SolidColorBrush(Color.Parse("#86EFAC"));
+
+    private static readonly IBrush WarnBg = new SolidColorBrush(Color.Parse("#29F59E0B"));
+    private static readonly IBrush WarnBorder = new SolidColorBrush(Color.Parse("#73F59E0B"));
+    private static readonly IBrush WarnFg = new SolidColorBrush(Color.Parse("#FCD34D"));
+
+    private static readonly IBrush DangerBg = new SolidColorBrush(Color.Parse("#29EF4444"));
+    private static readonly IBrush DangerBorder = new SolidColorBrush(Color.Parse("#66EF4444"));
+    private static readonly IBrush DangerFg = new SolidColorBrush(Color.Parse("#FCA5A5"));
+
+    private readonly CalendarStore _store;
+    private readonly ToastNotificationService _toast;
+
+    [ObservableProperty]
+    private string _sheetTitle = "シート 1 / 12";
+
+    [ObservableProperty]
+    private string _monthsBadgeText = "1月";
+
+    [ObservableProperty]
+    private string _dpiBadgeText = "写真未設定";
+
+    [ObservableProperty]
+    private IBrush _dpiBadgeBackground = NeutralBg;
+
+    [ObservableProperty]
+    private IBrush _dpiBadgeBorder = NeutralBorder;
+
+    [ObservableProperty]
+    private IBrush _dpiBadgeForeground = NeutralFg;
+
+    [ObservableProperty]
+    private bool _canGoPrev;
+
+    [ObservableProperty]
+    private bool _canGoNext = true;
+
+    [ObservableProperty]
+    private bool _canResetPhoto;
+
+    [ObservableProperty]
+    private bool _isPrintGuidesOn;
+
+    [ObservableProperty]
+    private string _footerLeftText = "物理サイズ: 210.0 × 297.0 mm (縦)";
+
+    [ObservableProperty]
+    private string _autosaveStatusText = "自動保存待機中";
+
+    [ObservableProperty]
+    private string _footerRightText = "出力予想サイズ (300 dpi): 2480 × 3508 px";
+
+    public StageViewModel(CalendarStore store, ToastNotificationService toast)
+    {
+        _store = store;
+        _toast = toast;
+
+        RefreshFromState(store.State);
+        store.Subscribe((state, scope) =>
+        {
+            if (scope is StateChangeScope.All or StateChangeScope.PreviewOnly or StateChangeScope.PhotoTransformLive)
+            {
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => RefreshFromState(state));
+            }
+        });
+    }
+
+    [RelayCommand]
+    private void PrevSheet()
+    {
+        if (_store.IsEditingCover)
+        {
+            return;
+        }
+
+        if (_store.State.SelectedSheetIndex == 0 && _store.State.Cover.Enabled)
+        {
+            _store.SelectCover();
+        }
+        else
+        {
+            _store.SelectSheet(_store.State.SelectedSheetIndex - 1);
+        }
+    }
+
+    [RelayCommand]
+    private void NextSheet()
+    {
+        if (_store.IsEditingCover)
+        {
+            _store.SelectSheet(0);
+        }
+        else
+        {
+            _store.SelectSheet(_store.State.SelectedSheetIndex + 1);
+        }
+    }
+
+    [RelayCommand]
+    private void TogglePrintGuides()
+    {
+        var next = !_store.State.View.ShowPrintGuides;
+        _store.SetShowPrintGuides(next);
+        _toast.Show(next ? "印刷ガイドを表示中（書き出しには含まれません）" : "印刷ガイドを非表示にしました");
+    }
+
+    [RelayCommand]
+    private void ResetPhoto()
+    {
+        _store.ResetSelectedPhotoTransform();
+    }
+
+    public void RefreshFromState(CalendarState state)
+    {
+        var isCover = _store.IsEditingCover;
+        var hasCover = state.Cover.Enabled;
+        var totalPages = state.Sheets.Count + (hasCover ? 1 : 0);
+
+        RectMm photoFrame;
+        PhotoSlot holder;
+
+        if (isCover)
+        {
+            SheetTitle = $"表紙 (1 / {totalPages})";
+            MonthsBadgeText = CalendarGenerator.GetPeriodLabel(state.Year, state.StartMonth);
+            CanGoPrev = false;
+            CanGoNext = state.Sheets.Count > 0;
+            var cg = CoverLayoutCalculator.Compute(state.Canvas, state.Layout, state.Cover, state.Label, state.Year, state.StartMonth);
+            photoFrame = cg.PhotoFrame;
+            holder = new PhotoSlot(state.Cover.PhotoId, state.Cover.PhotoTransform);
+        }
+        else
+        {
+            var sheet = state.Sheets[Math.Clamp(state.SelectedSheetIndex, 0, Math.Max(0, state.Sheets.Count - 1))];
+            var pageNum = sheet.SheetIndex + 1 + (hasCover ? 1 : 0);
+            SheetTitle = hasCover
+                ? $"シート {sheet.SheetIndex + 1} ({pageNum} / {totalPages})"
+                : $"シート {sheet.SheetIndex + 1} / {state.Sheets.Count}";
+            MonthsBadgeText = LabelFormatter.GetSheetShortTitle(sheet.Months, state.Label, state.Year, state.StartMonth);
+            CanGoPrev = hasCover || sheet.SheetIndex > 0;
+            CanGoNext = sheet.SheetIndex < state.Sheets.Count - 1;
+
+            var geom = LayoutEngine.ComputeSheetLayout(state.Canvas, state.Layout, state.Mode, sheet.Months, state.Label);
+            var activeSlot = _store.GetActiveSlotIndex();
+            photoFrame = (activeSlot < geom.PhotoSlots.Count ? geom.PhotoSlots[activeSlot] : geom.PhotoSlots[0]).Frame;
+            holder = SlotAccessor.GetSlot(sheet, activeSlot);
+        }
+
+        IsPrintGuidesOn = state.View.ShowPrintGuides;
+
+        if (!string.IsNullOrEmpty(holder.PhotoId) && state.PhotoAssets.TryGetValue(holder.PhotoId, out var asset))
+        {
+            var place = PhotoTransformMath.ComputePlacement(photoFrame, asset.NaturalWidth, asset.NaturalHeight, holder.PhotoTransform);
+            var st = PhotoTransformMath.GetDpiStatus(place.EffectiveDpi, state.Canvas.Dpi);
+            DpiBadgeText = $"実効解像度 {st.Label}";
+            (DpiBadgeBackground, DpiBadgeBorder, DpiBadgeForeground) = st.Level switch
+            {
+                DpiStatusLevel.Danger => (DangerBg, DangerBorder, DangerFg),
+                DpiStatusLevel.Warn => (WarnBg, WarnBorder, WarnFg),
+                _ => (OkBg, OkBorder, OkFg)
+            };
+            CanResetPhoto = true;
+        }
+        else
+        {
+            DpiBadgeText = "写真未設定";
+            DpiBadgeBackground = NeutralBg;
+            DpiBadgeBorder = NeutralBorder;
+            DpiBadgeForeground = NeutralFg;
+            CanResetPhoto = false;
+        }
+
+        var cfg = state.Canvas;
+        var orient = cfg.Orientation == PaperOrientation.Portrait ? "縦" : "横";
+        var pxW = Units.MmToPx(cfg.WidthMm, cfg.Dpi);
+        var pxH = Units.MmToPx(cfg.HeightMm, cfg.Dpi);
+        FooterLeftText = $"物理サイズ: {cfg.WidthMm:F1} × {cfg.HeightMm:F1} mm ({orient})";
+        FooterRightText = $"出力予想サイズ ({cfg.Dpi} dpi): {pxW} × {pxH} px";
+    }
+}

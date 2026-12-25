@@ -1,31 +1,132 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:CalenderFramer.Desktop.ViewModels"
+        xmlns:views="using:CalenderFramer.Desktop.Views"
+        xmlns:services="using:CalenderFramer.Desktop.Services"
         x:Class="CalenderFramer.Desktop.Views.MainWindow"
-        Title="CalenderFramer Desktop v0.3"
+        x:DataType="vm:MainWindowViewModel"
+        Title="{Binding WindowTitle}"
         Width="1280"
         Height="820"
         MinWidth="1024"
         MinHeight="640"
-        Background="#0F172A">
-  <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
-    <StackPanel Spacing="12" HorizontalAlignment="Center">
-      <Border Width="48" Height="48" CornerRadius="10" Background="#38BDF8" HorizontalAlignment="Center">
-        <TextBlock Text="CF"
-                   Foreground="#082F49"
-                   FontWeight="ExtraBold"
-                   FontSize="20"
-                   HorizontalAlignment="Center"
-                   VerticalAlignment="Center" />
-      </Border>
-      <TextBlock Text="CalenderFramer Desktop v0.3"
-                 Foreground="#F8FAFC"
-                 FontSize="20"
-                 FontWeight="Bold"
-                 HorizontalAlignment="Center" />
-      <TextBlock Text="Core foundation initialized (4-layer architecture + bundled OFL static TTF fonts)."
-                 Foreground="#94A3B8"
-                 FontSize="13"
-                 HorizontalAlignment="Center" />
-    </StackPanel>
-  </Grid>
+        WindowStartupLocation="CenterScreen">
+  <Panel>
+    <DockPanel LastChildFill="True">
+      <!-- 上部ツールバー -->
+      <views:ToolbarView DockPanel.Dock="Top" DataContext="{Binding Toolbar}" />
+
+      <!-- メイン 3 ペイン -->
+      <Grid ColumnDefinitions="272,*,344">
+        <!-- 左ペイン: シート一覧 & 写真プール -->
+        <Border Grid.Column="0"
+                Background="{StaticResource CfBgPanel}"
+                BorderBrush="{StaticResource CfBorderSubtle}"
+                BorderThickness="0,0,1,0">
+          <Grid RowDefinitions="1.2*,1*">
+            <views:SheetListView Grid.Row="0" DataContext="{Binding SheetList}" />
+            <views:PhotoPoolView Grid.Row="1" x:Name="PoolView" DataContext="{Binding PhotoPool}" />
+          </Grid>
+        </Border>
+
+        <!-- 中央ペイン: SKCanvas ライブプレビュー -->
+        <views:StageView Grid.Column="1" x:Name="StagePane" DataContext="{Binding Stage}" />
+
+        <!-- 右ペイン: 設定インスペクタ 4 タブ骨格 -->
+        <Border Grid.Column="2"
+                Background="{StaticResource CfBgPanel}"
+                BorderBrush="{StaticResource CfBorderSubtle}"
+                BorderThickness="1,0,0,0">
+          <DockPanel LastChildFill="True">
+            <Border DockPanel.Dock="Top"
+                    Background="{StaticResource CfBgInput}"
+                    BorderBrush="{StaticResource CfBorderSubtle}"
+                    BorderThickness="0,0,0,1">
+              <Grid ColumnDefinitions="*,*,*,*">
+                <Button Grid.Column="0"
+                        Classes="cf-tab-btn"
+                        Classes.active="{Binding IsCanvasTab}"
+                        Content="キャンバス"
+                        Command="{Binding SelectTabCommand}"
+                        CommandParameter="canvas" />
+                <Button Grid.Column="1"
+                        Classes="cf-tab-btn"
+                        Classes.active="{Binding IsPhotoTab}"
+                        Content="写真調整"
+                        Command="{Binding SelectTabCommand}"
+                        CommandParameter="photo" />
+                <Button Grid.Column="2"
+                        Classes="cf-tab-btn"
+                        Classes.active="{Binding IsLabelTab}"
+                        Content="表記設定"
+                        Command="{Binding SelectTabCommand}"
+                        CommandParameter="label" />
+                <Button Grid.Column="3"
+                        Classes="cf-tab-btn"
+                        Classes.active="{Binding IsLayoutTab}"
+                        Content="レイアウト"
+                        Command="{Binding SelectTabCommand}"
+                        CommandParameter="layout" />
+              </Grid>
+            </Border>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+              <StackPanel Margin="14,14,14,28" Spacing="12">
+                <Border Background="#5C0F172A"
+                        BorderBrush="{StaticResource CfBorderSubtle}"
+                        BorderThickness="1"
+                        CornerRadius="8"
+                        Padding="12">
+                  <StackPanel Spacing="8">
+                    <TextBlock Text="{Binding ActiveInspectorTitle}"
+                               Foreground="{StaticResource CfTextPrimary}"
+                               FontSize="12.5"
+                               FontWeight="Bold" />
+                    <TextBlock Text="{Binding ActiveInspectorBody}"
+                               Foreground="{StaticResource CfTextSecondary}"
+                               FontSize="12"
+                               TextWrapping="Wrap"
+                               LineHeight="20" />
+                  </StackPanel>
+                </Border>
+              </StackPanel>
+            </ScrollViewer>
+          </DockPanel>
+        </Border>
+      </Grid>
+    </DockPanel>
+
+    <!-- 右下トーストスタック -->
+    <ItemsControl ItemsSource="{Binding Toasts}"
+                  HorizontalAlignment="Right"
+                  VerticalAlignment="Bottom"
+                  Margin="0,0,16,16"
+                  MaxWidth="360"
+                  IsHitTestVisible="False">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Spacing="8" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="services:ToastItem">
+          <Border Background="#1E293B"
+                  BorderBrush="{StaticResource CfBorderStrong}"
+                  BorderThickness="1"
+                  CornerRadius="8"
+                  ClipToBounds="True">
+            <Grid ColumnDefinitions="4,*">
+              <Border Grid.Column="0" Background="{Binding AccentBrush}" />
+              <TextBlock Grid.Column="1"
+                         Text="{Binding Message}"
+                         Foreground="{StaticResource CfTextPrimary}"
+                         FontSize="12"
+                         TextWrapping="Wrap"
+                         Padding="12,9" />
+            </Grid>
+          </Border>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </Panel>
 </Window>

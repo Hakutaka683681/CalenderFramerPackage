@@ -1,6 +1,23 @@
 CalenderFramer Desktop CHANGELOG
 ================================
 
+v0.4 (2026-12-26)
+-----------------
+- SkiaSharp 単一描画パイプラインを実装:
+  - BundledFontProvider (同梱 OFL 1.1 静的 TTF 5 スタイル・14 ファイルのキャッシュ管理と Rune フォールバック)
+  - SkiaColorFilterBuilder (W3C CSS Filter Effects 準拠の brightness/contrast/saturate 行列合成)
+  - SkiaImageLoader (JPEG/PNG/WebP 読込、EXIF Orientation 8 パターン補正、1600px 縮小キャッシュ透過保持、サムネイル PNG 生成)
+  - SkiaTextMeasurer (実測文字幅比率・LRU 2,000 件キャッシュ)
+  - SkiaSheetRenderer / SkiaPhotoDrawer / SkiaCalendarDrawer / SkiaCoverDrawer / SkiaGuideDrawer / SkiaPathHelper / SkiaTextDrawer
+    (ライブプレビューと JPG/PNG 書き出しを単一レンダラに統一・印刷ガイド非出力を厳守)
+- Avalonia Slate ダークテーマ (DarkStudioTheme.axaml) および 3 ペイン UI 骨格を実装:
+  - 上部ツールバー (対象年・開始月・方式 3 種・Undo/Redo・サマリーピル・写真追加)
+  - 左ペイン (シート一覧・表紙クイック追加・自動割当・写真プール読込/EXIF バッジ/配置/削除)
+  - 中央 SKCanvas ライブプレビュー (CalendarStageControl・ドットグリッド・枠クリック選択・ファイル D&D・印刷ガイド・位置リセット)
+  - 右インスペクタ 4 タブ骨格・トースト通知 (MVP 起動確認完了)
+- Infrastructure 向け xUnit テスト (色調行列精度 ±1/255・画像読込透過保持・カレンダー/祝日/表紙非空白・印刷ガイド非出力) を追加。
+- win-x64 Self-Contained ポータブル ZIP パッケージ (README.txt / CHANGELOG.txt / Assets/Fonts / licenses 同梱) を公開開始。
+
 v0.3 (2026-12-25)
 -----------------
 - 設定 JSON (schemaVersion: 2) 双方向互換シリアライザ (ProjectSerializer / SettingsEnvelope / NormalizedSettingsData) を実装。

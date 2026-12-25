@@ -1,0 +1,111 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CalenderFramer.Desktop.ViewModels"
+             x:Class="CalenderFramer.Desktop.Views.SheetListView"
+             x:DataType="vm:SheetListViewModel">
+  <DockPanel LastChildFill="True">
+    <Border DockPanel.Dock="Top"
+            BorderBrush="{StaticResource CfBorderSubtle}"
+            BorderThickness="0,0,0,1"
+            Padding="12,9">
+      <DockPanel LastChildFill="True">
+        <Button DockPanel.Dock="Right"
+                Classes="cf-btn cf-btn-sm"
+                Content="自動割当"
+                Command="{Binding AutoAssignCommand}"
+                ToolTip.Tip="読み込み済み写真を先頭から順に割り当て" />
+        <TextBlock Text="{Binding HeaderTitle}"
+                   Foreground="{StaticResource CfTextSecondary}"
+                   FontSize="12"
+                   FontWeight="Bold"
+                   VerticalAlignment="Center" />
+      </DockPanel>
+    </Border>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+      <StackPanel Spacing="6" Margin="8">
+        <Button Classes="cf-cover-quick"
+                Content="＋ 表紙（カバー）シートを追加"
+                IsVisible="{Binding ShowQuickEnableCover}"
+                Command="{Binding QuickEnableCoverCommand}" />
+
+        <ItemsControl ItemsSource="{Binding Cards}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Spacing="6" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:SheetCardItemViewModel">
+              <Button Command="{Binding SelectCommand}"
+                      HorizontalAlignment="Stretch"
+                      HorizontalContentAlignment="Stretch"
+                      Background="{Binding CardBackground}"
+                      BorderBrush="{Binding CardBorderBrush}"
+                      BorderThickness="1"
+                      CornerRadius="8"
+                      Padding="7,7"
+                      Cursor="Hand">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="10">
+                  <Border Grid.Column="0"
+                          Width="44"
+                          Height="54"
+                          CornerRadius="4"
+                          Background="#0F172A"
+                          BorderBrush="{StaticResource CfBorderStrong}"
+                          BorderThickness="1"
+                          ClipToBounds="True">
+                    <Panel>
+                      <TextBlock Text="{Binding EmptyLabel}"
+                                 Foreground="{StaticResource CfTextMuted}"
+                                 FontSize="10"
+                                 HorizontalAlignment="Center"
+                                 VerticalAlignment="Center"
+                                 IsVisible="{Binding !HasThumbnail}" />
+                      <Image Source="{Binding Thumbnail}"
+                             Stretch="UniformToFill"
+                             IsVisible="{Binding HasThumbnail}" />
+                    </Panel>
+                  </Border>
+
+                  <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                    <DockPanel LastChildFill="True">
+                      <Ellipse DockPanel.Dock="Right"
+                               Width="8"
+                               Height="8"
+                               Fill="{Binding DpiDotBrush}"
+                               VerticalAlignment="Center"
+                               Margin="4,0,0,0" />
+                      <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                        <Border Background="{StaticResource CfAccent}"
+                                CornerRadius="4"
+                                Padding="5,1"
+                                IsVisible="{Binding IsCover}"
+                                VerticalAlignment="Center">
+                          <TextBlock Text="表紙"
+                                     Foreground="#082F49"
+                                     FontSize="9"
+                                     FontWeight="ExtraBold" />
+                        </Border>
+                        <TextBlock Text="{Binding Title}"
+                                   Foreground="{StaticResource CfTextPrimary}"
+                                   FontWeight="Bold"
+                                   FontSize="12"
+                                   TextTrimming="CharacterEllipsis"
+                                   VerticalAlignment="Center" />
+                      </StackPanel>
+                    </DockPanel>
+                    <TextBlock Text="{Binding Subtitle}"
+                               Foreground="{StaticResource CfTextMuted}"
+                               FontSize="11"
+                               TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </Grid>
+              </Button>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

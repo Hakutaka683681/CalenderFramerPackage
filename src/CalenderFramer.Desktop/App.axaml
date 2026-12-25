@@ -4,5 +4,6 @@
              RequestedThemeVariant="Dark">
   <Application.Styles>
     <FluentTheme />
+    <StyleInclude Source="avares://CalenderFramer.Desktop/Styles/DarkStudioTheme.axaml" />
   </Application.Styles>
 </Application>
