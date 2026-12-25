@@ -5,7 +5,7 @@
     <AssemblyName>CalenderFramer.Desktop</AssemblyName>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <ApplicationTitle>CalenderFramer Desktop</ApplicationTitle>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
@@ -30,4 +30,38 @@
     <None Include="..\..\Assets\Fonts\*.ttf" Link="Assets\Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\..\Assets\Licenses\*" Link="licenses\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <Target Name="PrepareReleaseTextFiles" AfterTargets="Publish">
+    <PropertyGroup>
+      <ReleaseReadmePath>$(PublishDir)README.txt</ReleaseReadmePath>
+      <ReleaseChangelogPath>$(PublishDir)CHANGELOG.txt</ReleaseChangelogPath>
+      <SourceChangelogPath>$(MSBuildProjectDirectory)\..\..\CHANGELOG.txt</SourceChangelogPath>
+    </PropertyGroup>
+    <ItemGroup>
+      <_ReleaseReadmeLines Include="CalenderFramer Desktop v$(Version)" />
+      <_ReleaseReadmeLines Include="==================================" />
+      <_ReleaseReadmeLines Include=" " />
+      <_ReleaseReadmeLines Include="HTML 単一ファイル版 CalenderFramer v2.0 を C# (.NET 8 / Avalonia UI 11 / SkiaSharp) で" />
+      <_ReleaseReadmeLines Include="再構築したダウンロード式デスクトップアプリケーションです。" />
+      <_ReleaseReadmeLines Include=" " />
+      <_ReleaseReadmeLines Include="■ 起動方法" />
+      <_ReleaseReadmeLines Include="  本フォルダ内の CalenderFramer.Desktop.exe を起動してください。" />
+      <_ReleaseReadmeLines Include=" " />
+      <_ReleaseReadmeLines Include="■ データ保存先" />
+      <_ReleaseReadmeLines Include="  通常モード: %LOCALAPPDATA%\CalenderFramer\" />
+      <_ReleaseReadmeLines Include="  ポータブルモード: 実行ファイルと同階層に portable.flag または data\ を配置すると .\data\" />
+      <_ReleaseReadmeLines Include=" " />
+      <_ReleaseReadmeLines Include="■ 同梱フォント・ライセンス" />
+      <_ReleaseReadmeLines Include="  SIL Open Font License 1.1 の静的 TrueType フォント (.ttf) 5 スタイルを Assets\Fonts\ に同梱しています。" />
+      <_ReleaseReadmeLines Include="  各ライセンス文書は licenses\ フォルダに格納されています。" />
+      <_ReleaseReadmeLines Include=" " />
+      <_ReleaseReadmeLines Include="■ 変更履歴" />
+      <_ReleaseReadmeLines Include="  同梱の CHANGELOG.txt をご覧ください。" />
+      <_ReleaseReadmeLines Include=" " />
+      <_ReleaseReadmeLines Include="■ リポジトリ" />
+      <_ReleaseReadmeLines Include="  https://github.com/Hakutaka683681/CalenderFramerPackage" />
+    </ItemGroup>
+    <WriteLinesToFile File="$(ReleaseReadmePath)" Lines="@(_ReleaseReadmeLines)" Overwrite="true" Encoding="UTF-8" />
+    <Copy SourceFiles="$(SourceChangelogPath)" DestinationFiles="$(ReleaseChangelogPath)" SkipUnchangedFiles="true" Condition="Exists('$(SourceChangelogPath)')" />
+  </Target>
 </Project>

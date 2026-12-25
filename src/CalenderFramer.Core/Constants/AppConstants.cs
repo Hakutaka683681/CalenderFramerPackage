@@ -3,10 +3,17 @@ namespace CalenderFramer.Core.Constants;
 public static class AppConstants
 {
     public const string AppName = "CalenderFramer";
-    public const string AppVersion = "0.1";
+    public const string AppVersion = "0.2";
     public const string CompatibleHtmlAppVersion = "2.0";
     public const int ProjectSchemaVersion = 2;
     public const int MaxCollageSlots = 4;
+
+    public const int MaxCaptionLength = 80;
+    public const int MaxCustomWeekdayLength = 10;
+    public const int MaxCustomMonthLength = 20;
+    public const int MaxTemplateNameLength = 40;
+    public const double FontScaleMin = 0.7;
+    public const double FontScaleMax = 1.4;
 
     public const int YearSelectMin = 2025;
     public const int YearSelectMax = 2035;

@@ -6,4 +6,7 @@ public sealed record QualityReport(
     int WarnCount,
     int DangerCount,
     int EmptyCount,
-    IReadOnlyList<QualityCheckItem> Items);
+    IReadOnlyList<QualityCheckItem> Items,
+    bool IsCanvasClamped = false,
+    int SafeWidthPx = 0,
+    int SafeHeightPx = 0);

@@ -11,6 +11,9 @@
 # Local past-version release ZIP backups (Q5: excluded from Git tracking)
 /[Bb]ackups/
 
+# Plain-text README is generated for release packages only (repo uses README.md)
+/README.txt
+
 # Portable mode local runtime data & flag
 /[Dd]ata/
 portable.flag

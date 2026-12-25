@@ -1,6 +1,19 @@
 CalenderFramer Desktop CHANGELOG
 ================================
 
+v0.2 (2026-12-25)
+-----------------
+- Git 管理用 README を README.md へ移行し、リリースパッケージ発行時に README.txt / CHANGELOG.txt を
+  自動同梱する MSBuild ターゲットを追加。
+- LayoutEngine (4 方向 × フチ有無、1〜4 枠コラージュ、非重複キャプション帯、固定 6 週ブロック、
+  3 独立フォント倍率、描画モデル共通化、EXIF キャプション解決) を実装。
+- PrintGuidesCalculator (断裁枠・安全マージン・8 本 L 字トンボ) および
+  CoverLayoutCalculator (表紙 3 スタイル・bleed 対応・極小用紙での比例縮小フォント下限改善) を実装。
+- PhotoTransformMath (Cover/Contain・90°回転寸法スワップ・パン/ズーム・実効 DPI・ゼロ除算ガード・CSS フィルタ文字列)、
+  SlotAccessor (均質 Slots[4] 正規化・v1->v2 無損失移行・HasAnyContent)、
+  QualityChecker (表紙および複数枠 SlotIndex 対応の解像度/未設定横断検査) を実装。
+- HTML v2.0 セルフテスト相当の Layout / PrintGuides / Cover / PhotoTransform / Slot / Quality xUnit テストを追加。
+
 v0.1 (2026-12-25)
 -----------------
 - 4層単方向依存ソリューション (CalenderFramer.sln / 7 プロジェクト) および Directory.Build.props を構築。

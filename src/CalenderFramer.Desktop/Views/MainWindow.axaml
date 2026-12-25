@@ -1,7 +1,7 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="CalenderFramer.Desktop.Views.MainWindow"
-        Title="CalenderFramer Desktop v0.1"
+        Title="CalenderFramer Desktop v0.2"
         Width="1280"
         Height="820"
         MinWidth="1024"
@@ -17,7 +17,7 @@
                    HorizontalAlignment="Center"
                    VerticalAlignment="Center" />
       </Border>
-      <TextBlock Text="CalenderFramer Desktop v0.1"
+      <TextBlock Text="CalenderFramer Desktop v0.2"
                  Foreground="#F8FAFC"
                  FontSize="20"
                  FontWeight="Bold"
