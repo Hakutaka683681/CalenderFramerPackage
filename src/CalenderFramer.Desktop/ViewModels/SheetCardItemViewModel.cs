@@ -12,6 +12,8 @@ public sealed class SheetCardItemViewModel
     public string Subtitle { get; }
     public string EmptyLabel { get; }
     public bool IsActive { get; }
+    public bool HasAnyPhoto { get; }
+    public string? CardToolTip { get; }
     public Bitmap? Thumbnail { get; }
     public bool HasThumbnail => Thumbnail is not null;
     public IBrush DpiDotBrush { get; }
@@ -26,6 +28,8 @@ public sealed class SheetCardItemViewModel
         string subtitle,
         string emptyLabel,
         bool isActive,
+        bool hasAnyPhoto,
+        string? cardToolTip,
         Bitmap? thumbnail,
         IBrush dpiDotBrush,
         IBrush cardBackground,
@@ -38,6 +42,8 @@ public sealed class SheetCardItemViewModel
         Subtitle = subtitle;
         EmptyLabel = emptyLabel;
         IsActive = isActive;
+        HasAnyPhoto = hasAnyPhoto;
+        CardToolTip = cardToolTip;
         Thumbnail = thumbnail;
         DpiDotBrush = dpiDotBrush;
         CardBackground = cardBackground;

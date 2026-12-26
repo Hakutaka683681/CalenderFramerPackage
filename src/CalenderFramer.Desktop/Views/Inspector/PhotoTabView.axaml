@@ -1,0 +1,302 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CalenderFramer.Desktop.ViewModels.Inspector"
+             x:Class="CalenderFramer.Desktop.Views.Inspector.PhotoTabView"
+             x:DataType="vm:PhotoTabViewModel">
+  <StackPanel Spacing="14">
+    <!-- 複数枠コラージュ選択 -->
+    <StackPanel Spacing="6" IsVisible="{Binding ShowSlotSelector}">
+      <DockPanel LastChildFill="True">
+        <TextBlock DockPanel.Dock="Right"
+                   Classes="cf-field-hint"
+                   Text="{Binding SlotCountHintText}"
+                   VerticalAlignment="Center" />
+        <TextBlock Classes="cf-field-label" Text="編集対象の写真枠" />
+      </DockPanel>
+      <Border Classes="cf-segmented">
+        <ItemsControl ItemsSource="{Binding SlotItems}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <UniformGrid Rows="1" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:SlotSelectorItemViewModel">
+              <Button Classes="cf-seg-btn"
+                      Classes.active="{Binding IsActive}"
+                      Content="{Binding Label}"
+                      FontSize="11"
+                      HorizontalAlignment="Stretch"
+                      HorizontalContentAlignment="Center"
+                      Command="{Binding SelectCommand}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </Border>
+    </StackPanel>
+
+    <!-- 写真未設定状態 -->
+    <StackPanel Spacing="12" IsVisible="{Binding !HasPhoto}">
+      <Border Classes="cf-alert-info">
+        <TextBlock Text="{Binding EmptyAlertText}"
+                   Foreground="#BAE6FD"
+                   FontSize="12"
+                   TextWrapping="Wrap"
+                   LineHeight="18" />
+      </Border>
+      <Button Classes="cf-btn cf-btn-primary"
+              Content="写真を選択して配置"
+              HorizontalAlignment="Stretch"
+              Command="{Binding PickPhotoCommand}" />
+    </StackPanel>
+
+    <!-- 写真設定済状態 -->
+    <StackPanel Spacing="14" IsVisible="{Binding HasPhoto}">
+      <!-- 選択写真 & DPI バッジ -->
+      <StackPanel Spacing="5">
+        <DockPanel LastChildFill="True">
+          <Border DockPanel.Dock="Right"
+                  Background="{Binding DpiBadgeBackground}"
+                  BorderBrush="{Binding DpiBadgeBorder}"
+                  BorderThickness="1"
+                  CornerRadius="999"
+                  Padding="7,2">
+            <TextBlock Text="{Binding DpiBadgeText}"
+                       Foreground="{Binding DpiBadgeForeground}"
+                       FontSize="11"
+                       FontWeight="Bold" />
+          </Border>
+          <TextBlock Classes="cf-field-label" Text="選択写真" />
+        </DockPanel>
+        <TextBlock Classes="cf-field-hint" Text="{Binding PhotoMetaText}" />
+      </StackPanel>
+
+      <!-- 解像度警告 / 危険アラート -->
+      <Border Classes="cf-alert-danger" IsVisible="{Binding IsDpiDanger}">
+        <TextBlock Text="元画像の画素数が印刷サイズに対して不足しています（150dpi未満）。ズームを下げるか、より高解像度の写真をお使いください。"
+                   Foreground="#FECACA"
+                   FontSize="12"
+                   TextWrapping="Wrap"
+                   LineHeight="18" />
+      </Border>
+      <Border Classes="cf-alert-warn" IsVisible="{Binding IsDpiWarn}">
+        <TextBlock Text="目標DPIの80%を下回っています。ややソフトな印刷仕上がりになる可能性があります。"
+                   Foreground="#FDE68A"
+                   FontSize="12"
+                   TextWrapping="Wrap"
+                   LineHeight="18" />
+      </Border>
+
+      <!-- サイズ合わせ方式 -->
+      <StackPanel Spacing="6">
+        <TextBlock Classes="cf-field-label" Text="サイズ合わせ方式" />
+        <Border Classes="cf-segmented">
+          <Grid ColumnDefinitions="*,*">
+            <Button Grid.Column="0"
+                    Classes="cf-seg-btn"
+                    Classes.active="{Binding IsFitCover}"
+                    Content="Cover (枠いっぱい)"
+                    FontSize="11"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    Command="{Binding SetFitModeCommand}"
+                    CommandParameter="cover" />
+            <Button Grid.Column="1"
+                    Classes="cf-seg-btn"
+                    Classes.active="{Binding IsFitContain}"
+                    Content="Contain (全体表示)"
+                    FontSize="11"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Center"
+                    Command="{Binding SetFitModeCommand}"
+                    CommandParameter="contain" />
+          </Grid>
+        </Border>
+        <TextBlock Classes="cf-field-hint" Text="Coverは隙間なく切り抜き、Containは切らずに余白で収めます。" />
+        <Button Classes="cf-btn cf-btn-sm"
+                Content="{Binding ApplyFitAllButtonText}"
+                HorizontalAlignment="Stretch"
+                Margin="0,2,0,0"
+                Command="{Binding ApplyFitModeToAllCommand}" />
+      </StackPanel>
+
+      <!-- 回転・色調補正セクション -->
+      <Border Classes="cf-inspector-section">
+        <StackPanel>
+          <Border Background="#8C1E293B"
+                  BorderBrush="{StaticResource CfBorderSubtle}"
+                  BorderThickness="0,0,0,1"
+                  Padding="10,8">
+            <TextBlock Text="回転・色調補正（JPG / PNG / PDF反映）"
+                       Foreground="{StaticResource CfTextSecondary}"
+                       FontSize="12"
+                       FontWeight="Bold" />
+          </Border>
+          <StackPanel Margin="10" Spacing="10">
+            <StackPanel Spacing="6">
+              <DockPanel LastChildFill="True">
+                <TextBlock DockPanel.Dock="Right"
+                           Text="{Binding RotationText}"
+                           Foreground="{StaticResource CfTextSecondary}"
+                           FontSize="12"
+                           FontWeight="SemiBold" />
+                <TextBlock Classes="cf-field-label" Text="回転" />
+              </DockPanel>
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                <Button Grid.Column="0"
+                        Classes="cf-btn cf-btn-sm"
+                        Content="↺ 左90°回転"
+                        HorizontalAlignment="Stretch"
+                        Command="{Binding RotateLeftCommand}" />
+                <Button Grid.Column="1"
+                        Classes="cf-btn cf-btn-sm"
+                        Content="↻ 右90°回転"
+                        HorizontalAlignment="Stretch"
+                        Command="{Binding RotateRightCommand}" />
+              </Grid>
+            </StackPanel>
+
+            <StackPanel Spacing="2">
+              <DockPanel LastChildFill="True">
+                <TextBlock DockPanel.Dock="Right"
+                           Text="{Binding BrightnessText}"
+                           Foreground="{StaticResource CfTextSecondary}"
+                           FontSize="12"
+                           FontWeight="SemiBold" />
+                <TextBlock Classes="cf-field-label" Text="明るさ" />
+              </DockPanel>
+              <Slider x:Name="SliderBrightness"
+                      Classes="cf-slider"
+                      Minimum="0.5"
+                      Maximum="1.5"
+                      TickFrequency="0.02"
+                      SmallChange="0.02"
+                      LargeChange="0.1"
+                      Value="{Binding BrightnessValue, Mode=TwoWay}" />
+            </StackPanel>
+
+            <StackPanel Spacing="2">
+              <DockPanel LastChildFill="True">
+                <TextBlock DockPanel.Dock="Right"
+                           Text="{Binding ContrastText}"
+                           Foreground="{StaticResource CfTextSecondary}"
+                           FontSize="12"
+                           FontWeight="SemiBold" />
+                <TextBlock Classes="cf-field-label" Text="コントラスト" />
+              </DockPanel>
+              <Slider x:Name="SliderContrast"
+                      Classes="cf-slider"
+                      Minimum="0.5"
+                      Maximum="1.5"
+                      TickFrequency="0.02"
+                      SmallChange="0.02"
+                      LargeChange="0.1"
+                      Value="{Binding ContrastValue, Mode=TwoWay}" />
+            </StackPanel>
+
+            <StackPanel Spacing="2">
+              <DockPanel LastChildFill="True">
+                <TextBlock DockPanel.Dock="Right"
+                           Text="{Binding SaturationText}"
+                           Foreground="{StaticResource CfTextSecondary}"
+                           FontSize="12"
+                           FontWeight="SemiBold" />
+                <TextBlock Classes="cf-field-label" Text="彩度" />
+              </DockPanel>
+              <Slider x:Name="SliderSaturation"
+                      Classes="cf-slider"
+                      Minimum="0.0"
+                      Maximum="2.0"
+                      TickFrequency="0.02"
+                      SmallChange="0.02"
+                      LargeChange="0.1"
+                      Value="{Binding SaturationValue, Mode=TwoWay}" />
+            </StackPanel>
+
+            <Button Classes="cf-btn cf-btn-sm"
+                    Content="回転・色調補正をリセット"
+                    HorizontalAlignment="Stretch"
+                    Command="{Binding ResetAdjustmentsCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+
+      <!-- ズーム倍率 -->
+      <StackPanel Spacing="2">
+        <DockPanel LastChildFill="True">
+          <TextBlock DockPanel.Dock="Right"
+                     Text="{Binding ZoomText}"
+                     Foreground="{StaticResource CfTextSecondary}"
+                     FontSize="12"
+                     FontWeight="SemiBold" />
+          <TextBlock Classes="cf-field-label" Text="ズーム倍率" />
+        </DockPanel>
+        <Slider x:Name="SliderZoom"
+                Classes="cf-slider"
+                Minimum="1.0"
+                Maximum="3.0"
+                TickFrequency="0.02"
+                SmallChange="0.02"
+                LargeChange="0.1"
+                Value="{Binding ZoomValue, Mode=TwoWay}" />
+      </StackPanel>
+
+      <!-- 左右位置調整 (X) -->
+      <StackPanel Spacing="2">
+        <DockPanel LastChildFill="True">
+          <TextBlock DockPanel.Dock="Right"
+                     Text="{Binding OffsetXText}"
+                     Foreground="{StaticResource CfTextSecondary}"
+                     FontSize="12"
+                     FontWeight="SemiBold" />
+          <TextBlock Classes="cf-field-label" Text="左右位置調整 (X)" />
+        </DockPanel>
+        <Slider x:Name="SliderOffsetX"
+                Classes="cf-slider"
+                Minimum="-1.0"
+                Maximum="1.0"
+                TickFrequency="0.02"
+                SmallChange="0.02"
+                LargeChange="0.1"
+                IsEnabled="{Binding CanAdjustOffsetX}"
+                Value="{Binding OffsetXValue, Mode=TwoWay}" />
+      </StackPanel>
+
+      <!-- 上下位置調整 (Y) -->
+      <StackPanel Spacing="2">
+        <DockPanel LastChildFill="True">
+          <TextBlock DockPanel.Dock="Right"
+                     Text="{Binding OffsetYText}"
+                     Foreground="{StaticResource CfTextSecondary}"
+                     FontSize="12"
+                     FontWeight="SemiBold" />
+          <TextBlock Classes="cf-field-label" Text="上下位置調整 (Y)" />
+        </DockPanel>
+        <Slider x:Name="SliderOffsetY"
+                Classes="cf-slider"
+                Minimum="-1.0"
+                Maximum="1.0"
+                TickFrequency="0.02"
+                SmallChange="0.02"
+                LargeChange="0.1"
+                IsEnabled="{Binding CanAdjustOffsetY}"
+                Value="{Binding OffsetYValue, Mode=TwoWay}" />
+        <TextBlock Classes="cf-field-hint" Text="中央プレビュー上の直接ドラッグ＆ホイールでも微調整できます。" />
+      </StackPanel>
+
+      <!-- 下部リセット / 外す -->
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+        <Button Grid.Column="0"
+                Classes="cf-btn"
+                Content="全調整リセット"
+                HorizontalAlignment="Stretch"
+                Command="{Binding ResetTransformCommand}" />
+        <Button Grid.Column="1"
+                Classes="cf-btn cf-btn-danger"
+                Content="この枠から外す"
+                HorizontalAlignment="Stretch"
+                Command="{Binding DetachPhotoCommand}" />
+      </Grid>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

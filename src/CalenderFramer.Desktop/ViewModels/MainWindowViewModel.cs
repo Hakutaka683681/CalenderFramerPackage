@@ -4,6 +4,7 @@ using CalenderFramer.Application.State;
 using CalenderFramer.Core.Constants;
 using CalenderFramer.Core.Models;
 using CalenderFramer.Desktop.Services;
+using CalenderFramer.Desktop.ViewModels.Inspector;
 using CalenderFramer.Infrastructure.Imaging;
 using CalenderFramer.Infrastructure.Rendering;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -23,6 +24,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public SheetListViewModel SheetList { get; }
     public PhotoPoolViewModel PhotoPool { get; }
     public StageViewModel Stage { get; }
+    public CanvasTabViewModel CanvasTab { get; }
+    public PhotoTabViewModel PhotoTab { get; }
     public ObservableCollection<ToastItem> Toasts { get; }
     public ToastNotificationService Toast { get; }
 
@@ -42,7 +45,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private bool _isLayoutTab;
 
     [ObservableProperty]
-    private string _activeInspectorTitle = "キャンバス設定";
+    private bool _isPlaceholderTab;
+
+    [ObservableProperty]
+    private string _activeInspectorTitle = "表記設定";
 
     [ObservableProperty]
     private string _activeInspectorBody = string.Empty;
@@ -62,9 +68,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Toasts = toast.Items;
 
         Toolbar = new ToolbarViewModel(store, toast, PickAndAddPhotosAsync);
-        SheetList = new SheetListViewModel(store, imageLoader, toast);
+        SheetList = new SheetListViewModel(store, imageLoader, toast, (paths, target) => LoadAndAddFilesAsync(paths, target));
         PhotoPool = new PhotoPoolViewModel(store, imageLoader, toast, PickAndAddPhotosAsync);
         Stage = new StageViewModel(store, toast);
+        CanvasTab = new CanvasTabViewModel(store, toast);
+        PhotoTab = new PhotoTabViewModel(store, toast, PickAndAddPhotosAsync);
 
         RefreshInspectorPlaceholder(store.State);
         store.Subscribe((state, scope) =>
@@ -132,21 +140,17 @@ public sealed partial class MainWindowViewModel : ObservableObject
         IsPhotoTab = state.ActiveTab == InspectorTab.Photo;
         IsLabelTab = state.ActiveTab == InspectorTab.Label;
         IsLayoutTab = state.ActiveTab == InspectorTab.Layout;
+        IsPlaceholderTab = IsLabelTab || IsLayoutTab;
 
         (ActiveInspectorTitle, ActiveInspectorBody) = state.ActiveTab switch
         {
-            InspectorTab.Photo => (
-                "写真調整（v0.5 で詳細コントロール追加）",
-                "中央プレビューへのファイル D&D や左プールの「配置」ボタンで写真を割り当てできます。\nFitMode / 90°回転 / 色調 3 項目 / ズーム・位置調整UIは v0.5 で実装されます。"),
             InspectorTab.Label => (
                 "表記設定（v0.6 で詳細コントロール追加）",
                 $"現在のフォント: {FontStylePresets.GetById(state.Label.FontStyle).Label}\n週始まり: {(state.Label.WeekStart == WeekStart.Monday ? "月曜" : "日曜")} / 祝日自動反映: {(state.Label.ShowHolidays ? "ON" : "OFF")}\nカスタム曜日・月名・3 独立倍率・4 カラーUIは v0.6 で実装されます。"),
             InspectorTab.Layout => (
                 "レイアウト設定（v0.6 で詳細コントロール追加）",
                 $"配置: {state.Layout.TemplateId.ToWireString()} / フチなし: {(state.Layout.PhotoBorderless ? "ON" : "OFF")}\nコラージュ: {CollagePresets.GetById(state.Layout.CollagePreset).FullLabel}\n表紙: {(state.Cover.Enabled ? "ON" : "OFF")} / 印刷ガイド: {(state.View.ShowPrintGuides ? "ON" : "OFF")}\n詳細設定UIは v0.6 で実装されます。"),
-            _ => (
-                "キャンバス設定（v0.5 で詳細コントロール追加）",
-                $"用紙: {CanvasPresets.GetById(state.Canvas.PresetId).Label}\nサイズ: {state.Canvas.WidthMm:F1} × {state.Canvas.HeightMm:F1} mm\n塗りたし: +{state.Canvas.BleedMm:F0} mm / 解像度: {state.Canvas.Dpi} dpi\n背景色: {state.Canvas.BackgroundColor}\nプリセット選択・向き・単位・DPI・色設定UIは v0.5 で実装されます。")
+            _ => (string.Empty, string.Empty)
         };
     }
 }

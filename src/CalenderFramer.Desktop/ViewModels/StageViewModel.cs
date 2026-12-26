@@ -129,6 +129,33 @@ public sealed partial class StageViewModel : ObservableObject
         _store.ResetSelectedPhotoTransform();
     }
 
+    public void HandlePoolPhotoDrop(string photoId, int? hitSlotIndex)
+    {
+        if (string.IsNullOrEmpty(photoId) || !_store.State.PhotoAssets.ContainsKey(photoId))
+        {
+            return;
+        }
+
+        if (_store.IsEditingCover)
+        {
+            _store.AssignPhotoToCover(photoId);
+            _toast.Show("表紙に写真を配置しました");
+            return;
+        }
+
+        var sheetIndex = _store.State.SelectedSheetIndex;
+        var slotIdx = hitSlotIndex ?? _store.GetActiveSlotIndex();
+        if (hitSlotIndex.HasValue && slotIdx != _store.GetActiveSlotIndex())
+        {
+            _store.SelectSlot(slotIdx);
+        }
+
+        _store.AssignPhotoToSheet(sheetIndex, photoId, slotIdx);
+        _toast.Show(hitSlotIndex.HasValue
+            ? $"シート #{sheetIndex + 1} の枠{slotIdx + 1}に配置しました"
+            : $"選択中シート{(slotIdx > 0 ? $" (枠{slotIdx + 1})" : string.Empty)}に写真を配置しました");
+    }
+
     public void RefreshFromState(CalendarState state)
     {
         var isCover = _store.IsEditingCover;

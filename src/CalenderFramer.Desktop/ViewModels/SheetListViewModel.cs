@@ -30,6 +30,7 @@ public sealed partial class SheetListViewModel : ObservableObject
     private readonly CalendarStore _store;
     private readonly SkiaImageLoader _imageLoader;
     private readonly ToastNotificationService _toast;
+    private readonly Func<IReadOnlyList<string>, PhotoDropTarget, Task> _loadAndAssignFilesAction;
     private readonly Dictionary<string, Bitmap> _thumbnailBitmaps = new(StringComparer.Ordinal);
 
     [ObservableProperty]
@@ -43,11 +44,13 @@ public sealed partial class SheetListViewModel : ObservableObject
     public SheetListViewModel(
         CalendarStore store,
         SkiaImageLoader imageLoader,
-        ToastNotificationService toast)
+        ToastNotificationService toast,
+        Func<IReadOnlyList<string>, PhotoDropTarget, Task> loadAndAssignFilesAction)
     {
         _store = store;
         _imageLoader = imageLoader;
         _toast = toast;
+        _loadAndAssignFilesAction = loadAndAssignFilesAction;
 
         RefreshFromState(store.State);
         store.Subscribe((state, scope) =>
@@ -80,6 +83,65 @@ public sealed partial class SheetListViewModel : ObservableObject
         _store.SelectCover();
         _store.SetActiveTab(InspectorTab.Layout);
         _toast.Show("表紙シートを有効化しました");
+    }
+
+    public void HandleSheetSwap(int fromIndex, int toIndex)
+    {
+        if (fromIndex == toIndex)
+        {
+            return;
+        }
+
+        if (_store.SwapSheetPhotos(fromIndex, toIndex))
+        {
+            _toast.Show($"シート #{fromIndex + 1} と #{toIndex + 1} の写真を入れ替えました");
+        }
+    }
+
+    public void HandlePoolPhotoDrop(SheetCardItemViewModel card, string photoId)
+    {
+        if (string.IsNullOrEmpty(photoId) || !_store.State.PhotoAssets.ContainsKey(photoId))
+        {
+            return;
+        }
+
+        if (card.IsCover)
+        {
+            _store.AssignPhotoToCover(photoId);
+            _store.SelectCover();
+            _toast.Show("表紙に写真を配置しました");
+            return;
+        }
+
+        var targetSlot = card.SheetIndex == _store.State.SelectedSheetIndex
+            ? _store.GetActiveSlotIndex()
+            : 0;
+        _store.AssignPhotoToSheet(card.SheetIndex, photoId, targetSlot);
+        _store.SelectSheet(card.SheetIndex);
+        _toast.Show($"シート #{card.SheetIndex + 1}{(targetSlot > 0 ? $" 枠{targetSlot + 1}" : string.Empty)} に写真を配置しました");
+    }
+
+    public async Task HandleFilesDropAsync(SheetCardItemViewModel card, IReadOnlyList<string> filePaths)
+    {
+        if (filePaths.Count == 0)
+        {
+            return;
+        }
+
+        PhotoDropTarget target;
+        if (card.IsCover)
+        {
+            target = PhotoDropTarget.ForCover();
+        }
+        else
+        {
+            var targetSlot = card.SheetIndex == _store.State.SelectedSheetIndex
+                ? _store.GetActiveSlotIndex()
+                : 0;
+            target = PhotoDropTarget.ForSheet(card.SheetIndex, targetSlot);
+        }
+
+        await _loadAndAssignFilesAction(filePaths, target);
     }
 
     public void RefreshFromState(CalendarState state)
@@ -120,6 +182,8 @@ public sealed partial class SheetListViewModel : ObservableObject
                 subtitle: coverSub,
                 emptyLabel: "表紙",
                 isActive: isCoverActive,
+                hasAnyPhoto: coverAsset is not null,
+                cardToolTip: "写真やファイルをドロップして表紙に配置",
                 thumbnail: coverAsset is not null ? GetOrLoadThumbnail(coverAsset.Id) : null,
                 dpiDotBrush: coverDot,
                 cardBackground: isCoverActive ? CardBgActive : CardBgCover,
@@ -180,6 +244,8 @@ public sealed partial class SheetListViewModel : ObservableObject
                 subtitle: subText,
                 emptyLabel: "空",
                 isActive: isActive,
+                hasAnyPhoto: filledCount > 0,
+                cardToolTip: filledCount > 0 ? "ドラッグして他のシートと写真を入れ替えます" : "写真やファイルをドロップして配置",
                 thumbnail: thumbAsset is not null ? GetOrLoadThumbnail(thumbAsset.Id) : null,
                 dpiDotBrush: dotBrush,
                 cardBackground: isActive ? CardBgActive : CardBgNormal,

@@ -60,7 +60,12 @@
                       BorderBrush="{StaticResource CfBorderSubtle}"
                       BorderThickness="1"
                       CornerRadius="6"
-                      Padding="6,5">
+                      Padding="6,5"
+                      Cursor="Hand"
+                      PointerPressed="OnPoolItemPointerPressed"
+                      PointerMoved="OnPoolItemPointerMoved"
+                      PointerReleased="OnPoolItemPointerReleased"
+                      ToolTip.Tip="ドラッグして中央プレビューまたはシートカードへ配置">
                 <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                   <Border Grid.Column="0"
                           Width="38"

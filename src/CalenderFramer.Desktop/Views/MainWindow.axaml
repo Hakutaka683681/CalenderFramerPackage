@@ -2,6 +2,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:vm="using:CalenderFramer.Desktop.ViewModels"
         xmlns:views="using:CalenderFramer.Desktop.Views"
+        xmlns:inspectorViews="using:CalenderFramer.Desktop.Views.Inspector"
         xmlns:services="using:CalenderFramer.Desktop.Services"
         x:Class="CalenderFramer.Desktop.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
@@ -72,11 +73,16 @@
 
             <ScrollViewer VerticalScrollBarVisibility="Auto">
               <StackPanel Margin="14,14,14,28" Spacing="12">
+                <inspectorViews:CanvasTabView DataContext="{Binding CanvasTab}"
+                                              IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsCanvasTab}" />
+                <inspectorViews:PhotoTabView DataContext="{Binding PhotoTab}"
+                                             IsVisible="{Binding $parent[Window].((vm:MainWindowViewModel)DataContext).IsPhotoTab}" />
                 <Border Background="#5C0F172A"
                         BorderBrush="{StaticResource CfBorderSubtle}"
                         BorderThickness="1"
                         CornerRadius="8"
-                        Padding="12">
+                        Padding="12"
+                        IsVisible="{Binding IsPlaceholderTab}">
                   <StackPanel Spacing="8">
                     <TextBlock Text="{Binding ActiveInspectorTitle}"
                                Foreground="{StaticResource CfTextPrimary}"

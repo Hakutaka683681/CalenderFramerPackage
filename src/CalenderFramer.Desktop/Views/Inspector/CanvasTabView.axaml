@@ -1,0 +1,239 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CalenderFramer.Desktop.ViewModels.Inspector"
+             xmlns:constants="using:CalenderFramer.Core.Constants"
+             x:Class="CalenderFramer.Desktop.Views.Inspector.CanvasTabView"
+             x:DataType="vm:CanvasTabViewModel">
+  <StackPanel Spacing="14">
+    <!-- 用紙サイズプリセット -->
+    <StackPanel Spacing="6">
+      <TextBlock Classes="cf-field-label" Text="用紙サイズプリセット" />
+      <ComboBox Classes="cf-select"
+                ItemsSource="{Binding Presets}"
+                SelectedItem="{Binding SelectedPreset}">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="constants:CanvasPreset">
+            <TextBlock Text="{Binding Label}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+    </StackPanel>
+
+    <!-- 用紙の向き -->
+    <StackPanel Spacing="6">
+      <TextBlock Classes="cf-field-label" Text="用紙の向き" />
+      <Border Classes="cf-segmented">
+        <Grid ColumnDefinitions="*,*">
+          <Button Grid.Column="0"
+                  Classes="cf-seg-btn"
+                  Classes.active="{Binding IsPortraitActive}"
+                  Content="{Binding PortraitButtonText}"
+                  IsEnabled="{Binding CanChangeOrientation}"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Command="{Binding SetOrientationCommand}"
+                  CommandParameter="portrait" />
+          <Button Grid.Column="1"
+                  Classes="cf-seg-btn"
+                  Classes.active="{Binding IsLandscapeActive}"
+                  Content="{Binding LandscapeButtonText}"
+                  IsEnabled="{Binding CanChangeOrientation}"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Command="{Binding SetOrientationCommand}"
+                  CommandParameter="landscape" />
+        </Grid>
+      </Border>
+    </StackPanel>
+
+    <!-- サイズ指定 (mm / px) -->
+    <StackPanel Spacing="6">
+      <DockPanel LastChildFill="True">
+        <Border DockPanel.Dock="Right" Classes="cf-segmented">
+          <StackPanel Orientation="Horizontal" Spacing="2">
+            <Button Classes="cf-seg-btn"
+                    Classes.active="{Binding IsUnitMm}"
+                    Content="mm"
+                    Padding="10,3"
+                    FontSize="11"
+                    Command="{Binding SetDisplayUnitCommand}"
+                    CommandParameter="mm" />
+            <Button Classes="cf-seg-btn"
+                    Classes.active="{Binding IsUnitPx}"
+                    Content="px"
+                    Padding="10,3"
+                    FontSize="11"
+                    Command="{Binding SetDisplayUnitCommand}"
+                    CommandParameter="px" />
+          </StackPanel>
+        </Border>
+        <TextBlock Classes="cf-field-label" Text="{Binding UnitHeaderText}" />
+      </DockPanel>
+
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+        <StackPanel Grid.Column="0" Spacing="3">
+          <TextBlock Classes="cf-field-hint" Text="{Binding WidthLabelText}" />
+          <TextBox x:Name="WidthInputBox"
+                   Classes="cf-input"
+                   Text="{Binding WidthInputText, Mode=TwoWay}" />
+        </StackPanel>
+        <StackPanel Grid.Column="1" Spacing="3">
+          <TextBlock Classes="cf-field-hint" Text="{Binding HeightLabelText}" />
+          <TextBox x:Name="HeightInputBox"
+                   Classes="cf-input"
+                   Text="{Binding HeightInputText, Mode=TwoWay}" />
+        </StackPanel>
+      </Grid>
+
+      <TextBlock Classes="cf-field-hint" Text="物理範囲: 20 〜 1000 mm（単位切替しても元寸法は維持されます）" />
+    </StackPanel>
+
+    <!-- 塗りたし幅 -->
+    <StackPanel Spacing="6">
+      <DockPanel LastChildFill="True">
+        <TextBlock DockPanel.Dock="Right"
+                   Text="{Binding BleedValueText}"
+                   Foreground="{StaticResource CfTextSecondary}"
+                   FontSize="12"
+                   FontWeight="SemiBold"
+                   VerticalAlignment="Center" />
+        <TextBlock Classes="cf-field-label" Text="塗りたし幅（ネット印刷入稿用）" />
+      </DockPanel>
+      <Border Classes="cf-segmented">
+        <Grid ColumnDefinitions="*,*">
+          <Button Grid.Column="0"
+                  Classes="cf-seg-btn"
+                  Classes.active="{Binding IsBleed0}"
+                  Content="塗りたしなし (0mm)"
+                  FontSize="11"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Command="{Binding SetBleedCommand}"
+                  CommandParameter="0" />
+          <Button Grid.Column="1"
+                  Classes="cf-seg-btn"
+                  Classes.active="{Binding IsBleed3}"
+                  Content="塗りたし +3mm"
+                  FontSize="11"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Command="{Binding SetBleedCommand}"
+                  CommandParameter="3" />
+        </Grid>
+      </Border>
+      <TextBlock Classes="cf-field-hint" Text="{Binding BleedHintText}" />
+    </StackPanel>
+
+    <!-- 出力解像度 (DPI) -->
+    <StackPanel Spacing="6">
+      <TextBlock Classes="cf-field-label" Text="出力解像度 (DPI)" />
+      <Border Classes="cf-segmented">
+        <Grid ColumnDefinitions="*,*,*">
+          <Button Grid.Column="0"
+                  Classes="cf-seg-btn"
+                  Classes.active="{Binding IsDpi150}"
+                  Content="150 dpi"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Command="{Binding SetDpiCommand}"
+                  CommandParameter="150" />
+          <Button Grid.Column="1"
+                  Classes="cf-seg-btn"
+                  Classes.active="{Binding IsDpi300}"
+                  Content="300 dpi"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Command="{Binding SetDpiCommand}"
+                  CommandParameter="300" />
+          <Button Grid.Column="2"
+                  Classes="cf-seg-btn"
+                  Classes.active="{Binding IsDpi350}"
+                  Content="350 dpi"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Command="{Binding SetDpiCommand}"
+                  CommandParameter="350" />
+        </Grid>
+      </Border>
+      <TextBlock Classes="cf-field-hint" Text="{Binding OutputPixelsHintText}" />
+    </StackPanel>
+
+    <!-- 上限超過警告 -->
+    <Border Classes="cf-alert-warn" IsVisible="{Binding IsCanvasClamped}">
+      <TextBlock Text="{Binding ClampWarningText}"
+                 Foreground="#FDE68A"
+                 FontSize="12"
+                 TextWrapping="Wrap"
+                 LineHeight="18" />
+    </Border>
+
+    <!-- 用紙背景色 -->
+    <StackPanel Spacing="6">
+      <DockPanel LastChildFill="True">
+        <TextBlock DockPanel.Dock="Right"
+                   Text="{Binding BackgroundHexText}"
+                   Foreground="{StaticResource CfTextSecondary}"
+                   FontSize="12"
+                   FontWeight="SemiBold"
+                   VerticalAlignment="Center" />
+        <TextBlock Classes="cf-field-label" Text="用紙背景色" />
+      </DockPanel>
+
+      <StackPanel Orientation="Horizontal" Spacing="6">
+        <ItemsControl ItemsSource="{Binding BgSwatches}">
+          <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+              <StackPanel Orientation="Horizontal" Spacing="6" />
+            </ItemsPanelTemplate>
+          </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:ColorSwatchItemViewModel">
+              <Button Classes="cf-swatch"
+                      Classes.active="{Binding IsActive}"
+                      Background="{Binding FillBrush}"
+                      Command="{Binding SelectCommand}"
+                      ToolTip.Tip="{Binding Hex}" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <Button Classes="cf-swatch"
+                Background="{Binding CustomColorPreviewBrush}"
+                Command="{Binding ToggleCustomColorExpandedCommand}"
+                ToolTip.Tip="カスタム背景色 (RGB) を開く" />
+      </StackPanel>
+
+      <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+        <TextBox x:Name="BgHexInputBox"
+                 Grid.Column="0"
+                 Classes="cf-input"
+                 Text="{Binding HexInputText, Mode=TwoWay}"
+                 MaxLength="7" />
+        <Button Grid.Column="1"
+                Classes="cf-btn cf-btn-sm"
+                Content="RGB調整"
+                Command="{Binding ToggleCustomColorExpandedCommand}" />
+      </Grid>
+
+      <Border Classes="cf-inspector-section" IsVisible="{Binding IsCustomColorExpanded}" Padding="10">
+        <StackPanel Spacing="6">
+          <Grid ColumnDefinitions="20,*,30" ColumnSpacing="8">
+            <TextBlock Grid.Column="0" Text="R" Foreground="#FCA5A5" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+            <Slider x:Name="SliderBgR" Grid.Column="1" Classes="cf-slider" Minimum="0" Maximum="255" Value="{Binding RedChannel, Mode=TwoWay}" />
+            <TextBlock Grid.Column="2" Text="{Binding RedChannelText}" Foreground="{StaticResource CfTextSecondary}" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center" />
+          </Grid>
+          <Grid ColumnDefinitions="20,*,30" ColumnSpacing="8">
+            <TextBlock Grid.Column="0" Text="G" Foreground="#86EFAC" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+            <Slider x:Name="SliderBgG" Grid.Column="1" Classes="cf-slider" Minimum="0" Maximum="255" Value="{Binding GreenChannel, Mode=TwoWay}" />
+            <TextBlock Grid.Column="2" Text="{Binding GreenChannelText}" Foreground="{StaticResource CfTextSecondary}" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center" />
+          </Grid>
+          <Grid ColumnDefinitions="20,*,30" ColumnSpacing="8">
+            <TextBlock Grid.Column="0" Text="B" Foreground="#7DD3FC" FontSize="11" FontWeight="Bold" VerticalAlignment="Center" />
+            <Slider x:Name="SliderBgB" Grid.Column="1" Classes="cf-slider" Minimum="0" Maximum="255" Value="{Binding BlueChannel, Mode=TwoWay}" />
+            <TextBlock Grid.Column="2" Text="{Binding BlueChannelText}" Foreground="{StaticResource CfTextSecondary}" FontSize="11" HorizontalAlignment="Right" VerticalAlignment="Center" />
+          </Grid>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </StackPanel>
+</UserControl>

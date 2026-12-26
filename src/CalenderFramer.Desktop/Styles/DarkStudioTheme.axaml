@@ -190,4 +190,149 @@
     <Setter Property="FontSize" Value="12" />
     <Setter Property="FontWeight" Value="SemiBold" />
   </Style>
+
+  <!-- インスペクタ共通ラベル・ヒント -->
+  <Style Selector="TextBlock.cf-field-label">
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="FontWeight" Value="Bold" />
+    <Setter Property="Foreground" Value="{StaticResource CfTextSecondary}" />
+    <Setter Property="VerticalAlignment" Value="Center" />
+  </Style>
+  <Style Selector="TextBlock.cf-field-hint">
+    <Setter Property="FontSize" Value="11" />
+    <Setter Property="Foreground" Value="{StaticResource CfTextMuted}" />
+    <Setter Property="TextWrapping" Value="Wrap" />
+  </Style>
+
+  <!-- インスペクタ用 TextBox / ComboBox -->
+  <Style Selector="TextBox.cf-input">
+    <Setter Property="Background" Value="{StaticResource CfBgInput}" />
+    <Setter Property="Foreground" Value="{StaticResource CfTextPrimary}" />
+    <Setter Property="BorderBrush" Value="{StaticResource CfBorderStrong}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="8,5" />
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="CaretBrush" Value="{StaticResource CfAccent}" />
+  </Style>
+  <Style Selector="TextBox.cf-input:focus /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="{StaticResource CfAccent}" />
+    <Setter Property="Background" Value="{StaticResource CfBgInput}" />
+  </Style>
+  <Style Selector="TextBox.cf-input:pointerover /template/ Border#PART_BorderElement">
+    <Setter Property="BorderBrush" Value="#64748B" />
+    <Setter Property="Background" Value="{StaticResource CfBgInput}" />
+  </Style>
+
+  <Style Selector="ComboBox.cf-select">
+    <Setter Property="Background" Value="{StaticResource CfBgInput}" />
+    <Setter Property="Foreground" Value="{StaticResource CfTextPrimary}" />
+    <Setter Property="BorderBrush" Value="{StaticResource CfBorderStrong}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="8,5" />
+    <Setter Property="MinHeight" Value="30" />
+    <Setter Property="FontSize" Value="12" />
+    <Setter Property="HorizontalAlignment" Value="Stretch" />
+  </Style>
+
+  <!-- 危険操作ボタン -->
+  <Style Selector="Button.cf-btn-danger">
+    <Setter Property="Background" Value="#29EF4444" />
+    <Setter Property="Foreground" Value="#FCA5A5" />
+    <Setter Property="BorderBrush" Value="#73EF4444" />
+    <Setter Property="BorderThickness" Value="1" />
+  </Style>
+  <Style Selector="Button.cf-btn-danger:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Background" Value="#40EF4444" />
+    <Setter Property="BorderBrush" Value="#99EF4444" />
+    <Setter Property="TextBlock.Foreground" Value="#FECACA" />
+  </Style>
+
+  <!-- カラースウォッチ -->
+  <Style Selector="Button.cf-swatch">
+    <Setter Property="Width" Value="24" />
+    <Setter Property="Height" Value="24" />
+    <Setter Property="Padding" Value="0" />
+    <Setter Property="CornerRadius" Value="5" />
+    <Setter Property="BorderBrush" Value="{StaticResource CfBorderStrong}" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Button.cf-swatch:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+    <Setter Property="Opacity" Value="0.92" />
+  </Style>
+  <Style Selector="Button.cf-swatch.active">
+    <Setter Property="BorderBrush" Value="{StaticResource CfAccent}" />
+  </Style>
+
+  <!-- アラートボックス -->
+  <Style Selector="Border.cf-alert-info">
+    <Setter Property="Background" Value="#2438BDF8" />
+    <Setter Property="BorderBrush" Value="#5938BDF8" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="10,9" />
+  </Style>
+  <Style Selector="Border.cf-alert-warn">
+    <Setter Property="Background" Value="#29F59E0B" />
+    <Setter Property="BorderBrush" Value="#73F59E0B" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="10,9" />
+  </Style>
+  <Style Selector="Border.cf-alert-danger">
+    <Setter Property="Background" Value="#29EF4444" />
+    <Setter Property="BorderBrush" Value="#73EF4444" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="Padding" Value="10,9" />
+  </Style>
+
+  <!-- インスペクタ内セクションカード -->
+  <Style Selector="Border.cf-inspector-section">
+    <Setter Property="Background" Value="#5C0F172A" />
+    <Setter Property="BorderBrush" Value="{StaticResource CfBorderSubtle}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="ClipToBounds" Value="True" />
+  </Style>
+
+  <!-- セグメントコンテナ -->
+  <Style Selector="Border.cf-segmented">
+    <Setter Property="Background" Value="{StaticResource CfBgInput}" />
+    <Setter Property="BorderBrush" Value="{StaticResource CfBorderSubtle}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="6" />
+    <Setter Property="Padding" Value="2" />
+  </Style>
+
+  <!-- D&D ハイライト枠 -->
+  <Style Selector="Border.cf-drop-ring">
+    <Setter Property="BorderBrush" Value="Transparent" />
+    <Setter Property="BorderThickness" Value="2" />
+    <Setter Property="CornerRadius" Value="8" />
+  </Style>
+  <Style Selector="Border.cf-drop-ring.drag-over">
+    <Setter Property="BorderBrush" Value="{StaticResource CfAccent}" />
+  </Style>
+  <Style Selector="Border.cf-drop-ring.swap-target">
+    <Setter Property="BorderBrush" Value="{StaticResource CfWarn}" />
+  </Style>
+
+  <!-- シートカード -->
+  <Style Selector="Border.cf-sheet-card">
+    <Setter Property="CornerRadius" Value="8" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="Cursor" Value="Hand" />
+  </Style>
+  <Style Selector="Border.cf-sheet-card.dragging">
+    <Setter Property="Opacity" Value="0.5" />
+  </Style>
+
+  <!-- スライダーアクセント -->
+  <Style Selector="Slider.cf-slider">
+    <Setter Property="Foreground" Value="{StaticResource CfAccent}" />
+  </Style>
 </Styles>
