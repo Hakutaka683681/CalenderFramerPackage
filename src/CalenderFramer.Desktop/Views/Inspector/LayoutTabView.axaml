@@ -1,0 +1,466 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CalenderFramer.Desktop.ViewModels.Inspector"
+             xmlns:views="using:CalenderFramer.Desktop.Views.Inspector"
+             x:Class="CalenderFramer.Desktop.Views.Inspector.LayoutTabView"
+             x:DataType="vm:LayoutTabViewModel">
+  <StackPanel Spacing="14">
+    <!-- 配置テンプレート 2×2 -->
+    <StackPanel Spacing="6">
+      <TextBlock Classes="cf-field-label" Text="配置テンプレート" />
+      <Border Classes="cf-segmented" Padding="3">
+        <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto" ColumnSpacing="3" RowSpacing="3">
+          <Button Grid.Row="0" Grid.Column="0"
+                  Classes="cf-seg-btn"
+                  Classes.active="{Binding IsTplPhotoTop}"
+                  Content="写真上・カレンダー下"
+                  FontSize="11"
+                  Padding="6,7"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Command="{Binding SetTemplateCommand}"
+                  CommandParameter="photo-top" />
+          <Button Grid.Row="0" Grid.Column="1"
+                  Classes="cf-seg-btn"
+                  Classes.active="{Binding IsTplPhotoBottom}"
+                  Content="写真下・カレンダー上"
+                  FontSize="11"
+                  Padding="6,7"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Command="{Binding SetTemplateCommand}"
+                  CommandParameter="photo-bottom" />
+          <Button Grid.Row="1" Grid.Column="0"
+                  Classes="cf-seg-btn"
+                  Classes.active="{Binding IsTplPhotoRight}"
+                  Content="カレンダー左・写真右"
+                  FontSize="11"
+                  Padding="6,7"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Command="{Binding SetTemplateCommand}"
+                  CommandParameter="photo-right" />
+          <Button Grid.Row="1" Grid.Column="1"
+                  Classes="cf-seg-btn"
+                  Classes.active="{Binding IsTplPhotoLeft}"
+                  Content="写真左・カレンダー右"
+                  FontSize="11"
+                  Padding="6,7"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Command="{Binding SetTemplateCommand}"
+                  CommandParameter="photo-left" />
+        </Grid>
+      </Border>
+    </StackPanel>
+
+    <!-- 写真のフチ設定 (ラジオボタンカード) -->
+    <StackPanel Spacing="6">
+      <TextBlock Classes="cf-field-label" Text="写真のフチ設定" />
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="6">
+        <Border Grid.Column="0" Classes="cf-radio-card" Classes.active="{Binding IsBordered}">
+          <RadioButton GroupName="PhotoBorderless"
+                       IsChecked="{Binding IsBordered, Mode=TwoWay}"
+                       Content="フチあり"
+                       Foreground="{StaticResource CfTextSecondary}"
+                       FontSize="12"
+                       FontWeight="SemiBold"
+                       Cursor="Hand" />
+        </Border>
+        <Border Grid.Column="1" Classes="cf-radio-card" Classes.active="{Binding IsPhotoBorderless}">
+          <RadioButton GroupName="PhotoBorderless"
+                       IsChecked="{Binding IsPhotoBorderless, Mode=TwoWay}"
+                       Content="フチなし"
+                       Foreground="{StaticResource CfTextSecondary}"
+                       FontSize="12"
+                       FontWeight="SemiBold"
+                       Cursor="Hand" />
+        </Border>
+      </Grid>
+      <TextBlock Classes="cf-field-hint" Text="{Binding BorderlessHintText}" />
+    </StackPanel>
+
+    <!-- 写真領域の占有比率 -->
+    <StackPanel Spacing="2">
+      <DockPanel LastChildFill="True">
+        <TextBlock DockPanel.Dock="Right"
+                   Text="{Binding PhotoRatioText}"
+                   Foreground="{StaticResource CfTextSecondary}"
+                   FontSize="12"
+                   FontWeight="SemiBold" />
+        <TextBlock Classes="cf-field-label" Text="写真領域の占有比率" />
+      </DockPanel>
+      <Slider x:Name="SliderPhotoRatio"
+              Classes="cf-slider"
+              Minimum="0.38"
+              Maximum="0.75"
+              TickFrequency="0.01"
+              SmallChange="0.01"
+              LargeChange="0.05"
+              Value="{Binding PhotoRatioValue, Mode=TwoWay}" />
+    </StackPanel>
+
+    <!-- 外周余白 -->
+    <StackPanel Spacing="2">
+      <DockPanel LastChildFill="True">
+        <TextBlock DockPanel.Dock="Right"
+                   Text="{Binding MarginMmText}"
+                   Foreground="{StaticResource CfTextSecondary}"
+                   FontSize="12"
+                   FontWeight="SemiBold" />
+        <TextBlock Classes="cf-field-label" Text="外周余白" />
+      </DockPanel>
+      <Slider x:Name="SliderMarginMm"
+              Classes="cf-slider"
+              Minimum="4"
+              Maximum="24"
+              TickFrequency="1"
+              SmallChange="1"
+              LargeChange="2"
+              IsSnapToTickEnabled="True"
+              Value="{Binding MarginMmValue, Mode=TwoWay}" />
+      <TextBlock Classes="cf-field-hint"
+                 Text="※フチなし時はカレンダー側の余白として適用されます"
+                 IsVisible="{Binding IsPhotoBorderless}" />
+    </StackPanel>
+
+    <!-- 写真枠の装飾セクション -->
+    <Border Classes="cf-inspector-section">
+      <StackPanel>
+        <Border Background="#8C1E293B"
+                BorderBrush="{StaticResource CfBorderSubtle}"
+                BorderThickness="0,0,0,1"
+                Padding="10,8">
+          <TextBlock Text="写真枠の装飾（角丸・枠線）"
+                     Foreground="{StaticResource CfTextSecondary}"
+                     FontSize="12"
+                     FontWeight="Bold" />
+        </Border>
+        <StackPanel Margin="10" Spacing="10">
+          <StackPanel Spacing="2">
+            <DockPanel LastChildFill="True">
+              <TextBlock DockPanel.Dock="Right"
+                         Text="{Binding PhotoRadiusText}"
+                         Foreground="{StaticResource CfTextSecondary}"
+                         FontSize="12"
+                         FontWeight="SemiBold" />
+              <TextBlock Classes="cf-field-label" Text="写真枠の角丸" />
+            </DockPanel>
+            <Slider x:Name="SliderPhotoRadius"
+                    Classes="cf-slider"
+                    Minimum="0"
+                    Maximum="12"
+                    TickFrequency="0.5"
+                    SmallChange="0.5"
+                    LargeChange="1"
+                    IsSnapToTickEnabled="True"
+                    IsEnabled="{Binding CanEditPhotoRadius}"
+                    Value="{Binding PhotoRadiusValue, Mode=TwoWay}" />
+            <TextBlock Classes="cf-field-hint"
+                       Text="※フチなし時は用紙端の角丸を自動抑止します"
+                       IsVisible="{Binding IsPhotoBorderless}" />
+          </StackPanel>
+
+          <StackPanel Spacing="4">
+            <DockPanel LastChildFill="True">
+              <TextBlock DockPanel.Dock="Right"
+                         Text="{Binding PhotoBorderWidthText}"
+                         Foreground="{StaticResource CfTextSecondary}"
+                         FontSize="12"
+                         FontWeight="SemiBold" />
+              <TextBlock Classes="cf-field-label" Text="写真枠の枠線" />
+            </DockPanel>
+            <Slider x:Name="SliderPhotoBorderWidth"
+                    Classes="cf-slider"
+                    Minimum="0"
+                    Maximum="4"
+                    TickFrequency="0.25"
+                    SmallChange="0.25"
+                    LargeChange="0.5"
+                    IsSnapToTickEnabled="True"
+                    Value="{Binding PhotoBorderWidthValue, Mode=TwoWay}" />
+            <TextBlock Classes="cf-field-hint"
+                       Text="※フチなし時はカレンダーとの境界辺のみに枠線を適用します"
+                       IsVisible="{Binding IsPhotoBorderless}" />
+            <views:InlineHexColorEditorView Margin="0,4,0,0" DataContext="{Binding BorderColorEditor}" />
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- 写真コラージュ (複数枠) セクション -->
+    <Border Classes="cf-inspector-section">
+      <StackPanel>
+        <Border Background="#8C1E293B"
+                BorderBrush="{StaticResource CfBorderSubtle}"
+                BorderThickness="0,0,0,1"
+                Padding="10,8">
+          <TextBlock Text="写真コラージュ（複数枠）"
+                     Foreground="{StaticResource CfTextSecondary}"
+                     FontSize="12"
+                     FontWeight="Bold" />
+        </Border>
+        <StackPanel Margin="10" Spacing="8">
+          <Border Classes="cf-segmented">
+            <ItemsControl ItemsSource="{Binding CollageOptions}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Rows="1" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="vm:CollageOptionItemViewModel">
+                  <Button Classes="cf-seg-btn"
+                          Classes.active="{Binding IsActive}"
+                          Content="{Binding Label}"
+                          ToolTip.Tip="{Binding FullLabel}"
+                          FontSize="10.5"
+                          Padding="3,5"
+                          HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Center"
+                          Command="{Binding SelectCommand}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
+          <TextBlock Classes="cf-field-hint" Text="複数枠選択時はプレビュー上の各枠をクリックして写真・色調・回転を個別に調整できます。" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- 写真キャプション印字セクション -->
+    <Border Classes="cf-inspector-section">
+      <StackPanel>
+        <Border Background="#8C1E293B"
+                BorderBrush="{StaticResource CfBorderSubtle}"
+                BorderThickness="0,0,0,1"
+                Padding="10,8">
+          <TextBlock Text="写真キャプション印字（撮影日・タイトル）"
+                     Foreground="{StaticResource CfTextSecondary}"
+                     FontSize="12"
+                     FontWeight="Bold" />
+        </Border>
+        <StackPanel Margin="10" Spacing="8">
+          <CheckBox Classes="cf-checkbox"
+                    IsChecked="{Binding IsShowPhotoCaption, Mode=TwoWay}"
+                    Content="写真枠の下にキャプションを印字する" />
+
+          <TextBlock Classes="cf-field-hint"
+                     Text="有効にすると写真枠と重ならない専用帯に撮影日やタイトルを印刷します。"
+                     IsVisible="{Binding !IsShowPhotoCaption}" />
+
+          <StackPanel Spacing="8" IsVisible="{Binding IsShowPhotoCaption}">
+            <CheckBox Classes="cf-checkbox"
+                      Margin="20,0,0,0"
+                      IsChecked="{Binding IsAutoCaptionFromExif, Mode=TwoWay}"
+                      Content="空欄時はEXIF撮影日（YYYY.MM.DD）を自動表示" />
+
+            <StackPanel Spacing="4">
+              <TextBlock Classes="cf-field-hint" Text="揃え位置" />
+              <Border Classes="cf-segmented">
+                <Grid ColumnDefinitions="*,*,*">
+                  <Button Grid.Column="0"
+                          Classes="cf-seg-btn"
+                          Classes.active="{Binding IsCaptionAlignLeft}"
+                          Content="左寄せ"
+                          HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Center"
+                          Command="{Binding SetCaptionAlignCommand}"
+                          CommandParameter="left" />
+                  <Button Grid.Column="1"
+                          Classes="cf-seg-btn"
+                          Classes.active="{Binding IsCaptionAlignCenter}"
+                          Content="中央"
+                          HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Center"
+                          Command="{Binding SetCaptionAlignCommand}"
+                          CommandParameter="center" />
+                  <Button Grid.Column="2"
+                          Classes="cf-seg-btn"
+                          Classes.active="{Binding IsCaptionAlignRight}"
+                          Content="右寄せ"
+                          HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Center"
+                          Command="{Binding SetCaptionAlignCommand}"
+                          CommandParameter="right" />
+                </Grid>
+              </Border>
+            </StackPanel>
+
+            <StackPanel Spacing="4">
+              <TextBlock Classes="cf-field-hint" Text="{Binding SheetCaptionLabelText}" />
+              <TextBox x:Name="SheetCaptionBox"
+                       Classes="cf-input-sm"
+                       Text="{Binding SheetCaptionText, Mode=TwoWay}"
+                       Watermark="例: 2027.03 京都・哲学の道"
+                       MaxLength="80"
+                       IsEnabled="{Binding CanEditSheetCaption}" />
+            </StackPanel>
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- 表紙（カバー）シート設定セクション -->
+    <Border Classes="cf-inspector-section">
+      <StackPanel>
+        <Border Background="#8C1E293B"
+                BorderBrush="{StaticResource CfBorderSubtle}"
+                BorderThickness="0,0,0,1"
+                Padding="10,8">
+          <TextBlock Text="表紙（カバー）シート設定"
+                     Foreground="{StaticResource CfTextSecondary}"
+                     FontSize="12"
+                     FontWeight="Bold" />
+        </Border>
+        <StackPanel Margin="10" Spacing="8">
+          <CheckBox Classes="cf-checkbox"
+                    IsChecked="{Binding IsCoverEnabled, Mode=TwoWay}"
+                    Content="表紙シートを有効にして先頭ページに出力する" />
+
+          <TextBlock Classes="cf-field-hint"
+                     Text="有効化すると左ペイン最上部に「表紙」カードが追加され、JPG/PDF出力時に先頭ページとして出力されます。"
+                     IsVisible="{Binding !IsCoverEnabled}" />
+
+          <StackPanel Spacing="8" IsVisible="{Binding IsCoverEnabled}">
+            <StackPanel Spacing="4">
+              <TextBlock Classes="cf-field-hint" Text="表紙レイアウト" />
+              <Border Classes="cf-segmented">
+                <Grid ColumnDefinitions="*,*,*">
+                  <Button Grid.Column="0"
+                          Classes="cf-seg-btn"
+                          Classes.active="{Binding IsCoverStylePhotoTop}"
+                          Content="写真上"
+                          FontSize="11"
+                          HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Center"
+                          Command="{Binding SetCoverStyleCommand}"
+                          CommandParameter="photo-top" />
+                  <Button Grid.Column="1"
+                          Classes="cf-seg-btn"
+                          Classes.active="{Binding IsCoverStylePhotoBottom}"
+                          Content="写真下"
+                          FontSize="11"
+                          HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Center"
+                          Command="{Binding SetCoverStyleCommand}"
+                          CommandParameter="photo-bottom" />
+                  <Button Grid.Column="2"
+                          Classes="cf-seg-btn"
+                          Classes.active="{Binding IsCoverStyleFullBleed}"
+                          Content="全面重ね"
+                          FontSize="11"
+                          HorizontalAlignment="Stretch"
+                          HorizontalContentAlignment="Center"
+                          Command="{Binding SetCoverStyleCommand}"
+                          CommandParameter="full-bleed-overlay" />
+                </Grid>
+              </Border>
+            </StackPanel>
+
+            <CheckBox Classes="cf-checkbox"
+                      IsChecked="{Binding IsCoverShowYear, Mode=TwoWay}"
+                      Content="表紙に年号を表示する" />
+
+            <StackPanel Spacing="3">
+              <TextBlock Classes="cf-field-hint" Text="{Binding CoverYearHintText}" />
+              <TextBox x:Name="CoverYearBox"
+                       Classes="cf-input-sm"
+                       Text="{Binding CoverYearText, Mode=TwoWay}"
+                       Watermark="{Binding CoverYearPlaceholder}"
+                       MaxLength="30" />
+            </StackPanel>
+
+            <StackPanel Spacing="3">
+              <TextBlock Classes="cf-field-hint" Text="タイトル" />
+              <TextBox x:Name="CoverTitleBox"
+                       Classes="cf-input-sm"
+                       Text="{Binding CoverTitleText, Mode=TwoWay}"
+                       Watermark="例: MY PHOTO CALENDAR"
+                       MaxLength="50" />
+            </StackPanel>
+
+            <StackPanel Spacing="3">
+              <TextBlock Classes="cf-field-hint" Text="サブタイトル" />
+              <TextBox x:Name="CoverSubtitleBox"
+                       Classes="cf-input-sm"
+                       Text="{Binding CoverSubtitleText, Mode=TwoWay}"
+                       Watermark="例: 四季の記録"
+                       MaxLength="60" />
+            </StackPanel>
+
+            <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+              <views:InlineHexColorEditorView Grid.Column="0" DataContext="{Binding CoverTextColorEditor}" />
+              <views:InlineHexColorEditorView Grid.Column="1" DataContext="{Binding CoverAccentColorEditor}" />
+            </Grid>
+
+            <Button Classes="cf-btn cf-btn-sm"
+                    Content="表紙プレビューを表示"
+                    HorizontalAlignment="Stretch"
+                    Command="{Binding FocusCoverCommand}" />
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- 印刷・断裁ガイド（プレビュー専用）セクション -->
+    <Border Classes="cf-inspector-section">
+      <StackPanel>
+        <Border Background="#8C1E293B"
+                BorderBrush="{StaticResource CfBorderSubtle}"
+                BorderThickness="0,0,0,1"
+                Padding="10,8">
+          <TextBlock Text="印刷・断裁ガイド（プレビュー専用）"
+                     Foreground="{StaticResource CfTextSecondary}"
+                     FontSize="12"
+                     FontWeight="Bold" />
+        </Border>
+        <StackPanel Margin="10" Spacing="8">
+          <CheckBox Classes="cf-checkbox"
+                    IsChecked="{Binding IsPrintGuidesOn, Mode=TwoWay}"
+                    Content="安全マージン・断裁ガイドを表示する" />
+          <StackPanel Spacing="4">
+            <TextBlock Classes="cf-field-hint" Text="安全マージン幅" />
+            <Border Classes="cf-segmented">
+              <Grid ColumnDefinitions="*,*">
+                <Button Grid.Column="0"
+                        Classes="cf-seg-btn"
+                        Classes.active="{Binding IsSafeMargin3}"
+                        Content="3 mm（標準）"
+                        FontSize="11"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Command="{Binding SetSafeMarginCommand}"
+                        CommandParameter="3" />
+                <Button Grid.Column="1"
+                        Classes="cf-seg-btn"
+                        Classes.active="{Binding IsSafeMargin5}"
+                        Content="5 mm（広め）"
+                        FontSize="11"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Command="{Binding SetSafeMarginCommand}"
+                        CommandParameter="5" />
+              </Grid>
+            </Border>
+          </StackPanel>
+          <TextBlock Classes="cf-field-hint" Text="※ガイド線はプレビュー確認専用です。書き出しJPG / PDFには一切印刷されません。" />
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- 区切り線 -->
+    <CheckBox Classes="cf-checkbox"
+              IsChecked="{Binding IsShowSeparators, Mode=TwoWay}"
+              Content="月見出しの下に区切り線を表示する" />
+
+    <!-- 方式ガイド情報 -->
+    <Border Classes="cf-alert-info">
+      <TextBlock Text="{Binding ModeAlertText}"
+                 Foreground="#BAE6FD"
+                 FontSize="12"
+                 TextWrapping="Wrap"
+                 LineHeight="18" />
+    </Border>
+  </StackPanel>
+</UserControl>

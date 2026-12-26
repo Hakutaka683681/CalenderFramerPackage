@@ -1,0 +1,66 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CalenderFramer.Desktop.ViewModels.Inspector"
+             x:Class="CalenderFramer.Desktop.Views.Inspector.InlineHexColorEditorView"
+             x:DataType="vm:InlineHexColorEditorViewModel">
+  <StackPanel Spacing="5" IsEnabled="{Binding IsEditorEnabled}">
+    <TextBlock Classes="cf-field-hint"
+               Text="{Binding Label}"
+               IsVisible="{Binding HasLabel}" />
+
+    <ItemsControl ItemsSource="{Binding Swatches}" IsVisible="{Binding HasSwatches}">
+      <ItemsControl.ItemsPanel>
+        <ItemsPanelTemplate>
+          <StackPanel Orientation="Horizontal" Spacing="6" />
+        </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+      <ItemsControl.ItemTemplate>
+        <DataTemplate x:DataType="vm:ColorSwatchItemViewModel">
+          <Button Classes="cf-swatch"
+                  Classes.active="{Binding IsActive}"
+                  Background="{Binding FillBrush}"
+                  Command="{Binding SelectCommand}"
+                  ToolTip.Tip="{Binding Hex}" />
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+
+    <Grid ColumnDefinitions="Auto,*" ColumnSpacing="6">
+      <Button Grid.Column="0"
+              Classes="cf-swatch"
+              Width="26"
+              Height="26"
+              Background="{Binding PreviewBrush}"
+              Command="{Binding ToggleRgbExpandedCommand}"
+              ToolTip.Tip="クリックして RGB スライダーを表示 / 非表示" />
+      <TextBox x:Name="HexInputBox"
+               Grid.Column="1"
+               Classes="cf-input-sm"
+               Text="{Binding HexInputText, Mode=TwoWay}"
+               MaxLength="7"
+               VerticalContentAlignment="Center" />
+    </Grid>
+
+    <Border Classes="cf-inspector-section"
+            IsVisible="{Binding IsRgbExpanded}"
+            Padding="8">
+      <StackPanel Spacing="4">
+        <Grid ColumnDefinitions="16,*,26" ColumnSpacing="6">
+          <TextBlock Grid.Column="0" Text="R" Foreground="#FCA5A5" FontSize="10.5" FontWeight="Bold" VerticalAlignment="Center" />
+          <Slider x:Name="SliderR" Grid.Column="1" Classes="cf-slider" Minimum="0" Maximum="255" Value="{Binding RedChannel, Mode=TwoWay}" />
+          <TextBlock Grid.Column="2" Text="{Binding RedChannelText}" Foreground="{StaticResource CfTextSecondary}" FontSize="10.5" HorizontalAlignment="Right" VerticalAlignment="Center" />
+        </Grid>
+        <Grid ColumnDefinitions="16,*,26" ColumnSpacing="6">
+          <TextBlock Grid.Column="0" Text="G" Foreground="#86EFAC" FontSize="10.5" FontWeight="Bold" VerticalAlignment="Center" />
+          <Slider x:Name="SliderG" Grid.Column="1" Classes="cf-slider" Minimum="0" Maximum="255" Value="{Binding GreenChannel, Mode=TwoWay}" />
+          <TextBlock Grid.Column="2" Text="{Binding GreenChannelText}" Foreground="{StaticResource CfTextSecondary}" FontSize="10.5" HorizontalAlignment="Right" VerticalAlignment="Center" />
+        </Grid>
+        <Grid ColumnDefinitions="16,*,26" ColumnSpacing="6">
+          <TextBlock Grid.Column="0" Text="B" Foreground="#7DD3FC" FontSize="10.5" FontWeight="Bold" VerticalAlignment="Center" />
+          <Slider x:Name="SliderB" Grid.Column="1" Classes="cf-slider" Minimum="0" Maximum="255" Value="{Binding BlueChannel, Mode=TwoWay}" />
+          <TextBlock Grid.Column="2" Text="{Binding BlueChannelText}" Foreground="{StaticResource CfTextSecondary}" FontSize="10.5" HorizontalAlignment="Right" VerticalAlignment="Center" />
+        </Grid>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>

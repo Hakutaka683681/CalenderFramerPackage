@@ -26,8 +26,12 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public StageViewModel Stage { get; }
     public CanvasTabViewModel CanvasTab { get; }
     public PhotoTabViewModel PhotoTab { get; }
+    public LabelTabViewModel LabelTab { get; }
+    public LayoutTabViewModel LayoutTab { get; }
     public ObservableCollection<ToastItem> Toasts { get; }
     public ToastNotificationService Toast { get; }
+
+    public bool IsAnyModalOpen => false;
 
     [ObservableProperty]
     private string _windowTitle = $"CalenderFramer Desktop v{AppConstants.AppVersion}";
@@ -43,15 +47,6 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     [ObservableProperty]
     private bool _isLayoutTab;
-
-    [ObservableProperty]
-    private bool _isPlaceholderTab;
-
-    [ObservableProperty]
-    private string _activeInspectorTitle = "表記設定";
-
-    [ObservableProperty]
-    private string _activeInspectorBody = string.Empty;
 
     public MainWindowViewModel(
         CalendarStore store,
@@ -73,13 +68,15 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Stage = new StageViewModel(store, toast);
         CanvasTab = new CanvasTabViewModel(store, toast);
         PhotoTab = new PhotoTabViewModel(store, toast, PickAndAddPhotosAsync);
+        LabelTab = new LabelTabViewModel(store, toast);
+        LayoutTab = new LayoutTabViewModel(store, toast);
 
-        RefreshInspectorPlaceholder(store.State);
+        RefreshActiveTabFlags(store.State);
         store.Subscribe((state, scope) =>
         {
             if (scope is StateChangeScope.All or StateChangeScope.Inspector)
             {
-                Avalonia.Threading.Dispatcher.UIThread.Post(() => RefreshInspectorPlaceholder(state));
+                Avalonia.Threading.Dispatcher.UIThread.Post(() => RefreshActiveTabFlags(state));
             }
         });
     }
@@ -88,6 +85,56 @@ public sealed partial class MainWindowViewModel : ObservableObject
     private void SelectTab(string tabKey)
     {
         _store.SetActiveTab(EnumWireExtensions.ParseInspectorTab(tabKey));
+    }
+
+    public bool TryCloseTopModalOnEscape()
+    {
+        return false;
+    }
+
+    public void TryUndoWithToast()
+    {
+        if (_store.Undo())
+        {
+            Toast.Show("操作を元に戻しました");
+        }
+    }
+
+    public void TryRedoWithToast()
+    {
+        if (_store.Redo())
+        {
+            Toast.Show("操作をやり直しました");
+        }
+    }
+
+    public void NavigatePreviousPage()
+    {
+        if (_store.IsEditingCover)
+        {
+            return;
+        }
+
+        if (_store.State.SelectedSheetIndex == 0 && _store.State.Cover.Enabled)
+        {
+            _store.SelectCover();
+        }
+        else
+        {
+            _store.SelectSheet(_store.State.SelectedSheetIndex - 1);
+        }
+    }
+
+    public void NavigateNextPage()
+    {
+        if (_store.IsEditingCover)
+        {
+            _store.SelectSheet(0);
+        }
+        else
+        {
+            _store.SelectSheet(_store.State.SelectedSheetIndex + 1);
+        }
     }
 
     public async Task PickAndAddPhotosAsync()
@@ -134,23 +181,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Toast.Show($"{loaded.Count}枚の写真を読み込みました");
     }
 
-    private void RefreshInspectorPlaceholder(CalendarState state)
+    private void RefreshActiveTabFlags(CalendarState state)
     {
         IsCanvasTab = state.ActiveTab == InspectorTab.Canvas;
         IsPhotoTab = state.ActiveTab == InspectorTab.Photo;
         IsLabelTab = state.ActiveTab == InspectorTab.Label;
         IsLayoutTab = state.ActiveTab == InspectorTab.Layout;
-        IsPlaceholderTab = IsLabelTab || IsLayoutTab;
-
-        (ActiveInspectorTitle, ActiveInspectorBody) = state.ActiveTab switch
-        {
-            InspectorTab.Label => (
-                "表記設定（v0.6 で詳細コントロール追加）",
-                $"現在のフォント: {FontStylePresets.GetById(state.Label.FontStyle).Label}\n週始まり: {(state.Label.WeekStart == WeekStart.Monday ? "月曜" : "日曜")} / 祝日自動反映: {(state.Label.ShowHolidays ? "ON" : "OFF")}\nカスタム曜日・月名・3 独立倍率・4 カラーUIは v0.6 で実装されます。"),
-            InspectorTab.Layout => (
-                "レイアウト設定（v0.6 で詳細コントロール追加）",
-                $"配置: {state.Layout.TemplateId.ToWireString()} / フチなし: {(state.Layout.PhotoBorderless ? "ON" : "OFF")}\nコラージュ: {CollagePresets.GetById(state.Layout.CollagePreset).FullLabel}\n表紙: {(state.Cover.Enabled ? "ON" : "OFF")} / 印刷ガイド: {(state.View.ShowPrintGuides ? "ON" : "OFF")}\n詳細設定UIは v0.6 で実装されます。"),
-            _ => (string.Empty, string.Empty)
-        };
     }
 }

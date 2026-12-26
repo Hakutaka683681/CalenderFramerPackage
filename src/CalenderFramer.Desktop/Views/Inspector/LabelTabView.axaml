@@ -1,0 +1,326 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CalenderFramer.Desktop.ViewModels.Inspector"
+             xmlns:views="using:CalenderFramer.Desktop.Views.Inspector"
+             xmlns:constants="using:CalenderFramer.Core.Constants"
+             x:Class="CalenderFramer.Desktop.Views.Inspector.LabelTabView"
+             x:DataType="vm:LabelTabViewModel">
+  <StackPanel Spacing="14">
+    <!-- 週の始まり -->
+    <StackPanel Spacing="6">
+      <TextBlock Classes="cf-field-label" Text="週の始まり" />
+      <Border Classes="cf-segmented">
+        <Grid ColumnDefinitions="*,*">
+          <Button Grid.Column="0"
+                  Classes="cf-seg-btn"
+                  Classes.active="{Binding IsSundayStart}"
+                  Content="日曜始まり"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Command="{Binding SetWeekStartCommand}"
+                  CommandParameter="sunday" />
+          <Button Grid.Column="1"
+                  Classes="cf-seg-btn"
+                  Classes.active="{Binding IsMondayStart}"
+                  Content="月曜始まり"
+                  HorizontalAlignment="Stretch"
+                  HorizontalContentAlignment="Center"
+                  Command="{Binding SetWeekStartCommand}"
+                  CommandParameter="monday" />
+        </Grid>
+      </Border>
+    </StackPanel>
+
+    <!-- 月見出しに対象年を併記 -->
+    <CheckBox Classes="cf-checkbox"
+              IsChecked="{Binding IsShowYearInHeader, Mode=TwoWay}"
+              Content="{Binding ShowYearLabelText}" />
+
+    <!-- 日本の祝日表示 -->
+    <StackPanel Spacing="6">
+      <TextBlock Classes="cf-field-label" Text="日本の祝日表示" />
+      <CheckBox Classes="cf-checkbox"
+                IsChecked="{Binding IsShowHolidays, Mode=TwoWay}"
+                Content="日本の祝日を自動反映する（振替休日・国民の休日含む）" />
+      <CheckBox Classes="cf-checkbox"
+                Margin="20,0,0,0"
+                IsChecked="{Binding IsShowHolidayNames, Mode=TwoWay}"
+                IsEnabled="{Binding CanToggleHolidayNames}"
+                Content="祝日名を日付の下に表示する" />
+      <TextBlock Classes="cf-field-hint" Text="{Binding HolidayHintText}" />
+    </StackPanel>
+
+    <!-- 曜日表記フォーマット -->
+    <StackPanel Spacing="6">
+      <TextBlock Classes="cf-field-label" Text="曜日表記フォーマット" />
+      <ComboBox Classes="cf-select"
+                ItemsSource="{Binding WeekdayFormatOptions}"
+                SelectedItem="{Binding SelectedWeekdayFormat}">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:StringOption">
+            <TextBlock Text="{Binding Label}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+    </StackPanel>
+
+    <!-- カスタム曜日 (7欄) -->
+    <StackPanel Spacing="6" IsVisible="{Binding IsCustomWeekday}">
+      <TextBlock Classes="cf-field-label" Text="カスタム曜日 (日〜土の順)" />
+      <ItemsControl ItemsSource="{Binding CustomWeekdayCells}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <UniformGrid Columns="7" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:CustomTextCellViewModel">
+            <StackPanel Margin="2,0" Spacing="2">
+              <TextBlock Text="{Binding HeaderLabel}"
+                         Foreground="{StaticResource CfTextMuted}"
+                         FontSize="10"
+                         HorizontalAlignment="Center" />
+              <TextBox Classes="cf-input-sm"
+                       Text="{Binding Text, Mode=TwoWay}"
+                       MaxLength="{Binding MaxLength}"
+                       Padding="4,4"
+                       HorizontalContentAlignment="Center"
+                       GotFocus="OnCustomCellGotFocus"
+                       LostFocus="OnCustomCellLostFocus"
+                       KeyDown="OnCustomCellKeyDown" />
+            </StackPanel>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+      <TextBlock Classes="cf-field-hint" Text="※月曜始まり選択時は表示順が自動で月〜日に回転します" />
+    </StackPanel>
+
+    <!-- 月表記フォーマット -->
+    <StackPanel Spacing="6">
+      <TextBlock Classes="cf-field-label" Text="月表記フォーマット" />
+      <ComboBox Classes="cf-select"
+                ItemsSource="{Binding MonthFormatOptions}"
+                SelectedItem="{Binding SelectedMonthFormat}">
+        <ComboBox.ItemTemplate>
+          <DataTemplate x:DataType="vm:StringOption">
+            <TextBlock Text="{Binding Label}" />
+          </DataTemplate>
+        </ComboBox.ItemTemplate>
+      </ComboBox>
+    </StackPanel>
+
+    <!-- カスタム月名 (12欄) -->
+    <StackPanel Spacing="6" IsVisible="{Binding IsCustomMonth}">
+      <TextBlock Classes="cf-field-label" Text="カスタム月名 (1月〜12月)" />
+      <ItemsControl ItemsSource="{Binding CustomMonthCells}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <UniformGrid Columns="3" />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate x:DataType="vm:CustomTextCellViewModel">
+            <Grid ColumnDefinitions="26,*" ColumnSpacing="4" Margin="2,3">
+              <TextBlock Grid.Column="0"
+                         Text="{Binding HeaderLabel}"
+                         Foreground="{StaticResource CfTextMuted}"
+                         FontSize="10.5"
+                         HorizontalAlignment="Right"
+                         VerticalAlignment="Center" />
+              <TextBox Grid.Column="1"
+                       Classes="cf-input-sm"
+                       Text="{Binding Text, Mode=TwoWay}"
+                       MaxLength="{Binding MaxLength}"
+                       GotFocus="OnCustomCellGotFocus"
+                       LostFocus="OnCustomCellLostFocus"
+                       KeyDown="OnCustomCellKeyDown" />
+            </Grid>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+
+    <!-- タイポグラフィ設定セクション -->
+    <Border Classes="cf-inspector-section">
+      <StackPanel>
+        <Border Background="#8C1E293B"
+                BorderBrush="{StaticResource CfBorderSubtle}"
+                BorderThickness="0,0,0,1"
+                Padding="10,8">
+          <TextBlock Text="タイポグラフィ設定"
+                     Foreground="{StaticResource CfTextSecondary}"
+                     FontSize="12"
+                     FontWeight="Bold" />
+        </Border>
+        <StackPanel Margin="10" Spacing="10">
+          <StackPanel Spacing="4">
+            <TextBlock Classes="cf-field-hint" Text="フォントスタイル" />
+            <ComboBox Classes="cf-select"
+                      ItemsSource="{Binding FontStyles}"
+                      SelectedItem="{Binding SelectedFontStyle}">
+              <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="constants:FontStylePreset">
+                  <TextBlock Text="{Binding Label}" />
+                </DataTemplate>
+              </ComboBox.ItemTemplate>
+            </ComboBox>
+          </StackPanel>
+
+          <StackPanel Spacing="2">
+            <DockPanel LastChildFill="True">
+              <TextBlock DockPanel.Dock="Right"
+                         Text="{Binding HeaderFontScaleText}"
+                         Foreground="{StaticResource CfTextSecondary}"
+                         FontSize="12"
+                         FontWeight="SemiBold" />
+              <TextBlock Classes="cf-field-label" Text="月見出しのサイズ倍率" />
+            </DockPanel>
+            <Slider x:Name="SliderHeaderScale"
+                    Classes="cf-slider"
+                    Minimum="0.7"
+                    Maximum="1.4"
+                    TickFrequency="0.05"
+                    SmallChange="0.05"
+                    LargeChange="0.1"
+                    IsSnapToTickEnabled="True"
+                    Value="{Binding HeaderFontScaleValue, Mode=TwoWay}" />
+          </StackPanel>
+
+          <StackPanel Spacing="2">
+            <DockPanel LastChildFill="True">
+              <TextBlock DockPanel.Dock="Right"
+                         Text="{Binding WeekdayFontScaleText}"
+                         Foreground="{StaticResource CfTextSecondary}"
+                         FontSize="12"
+                         FontWeight="SemiBold" />
+              <TextBlock Classes="cf-field-label" Text="曜日のサイズ倍率" />
+            </DockPanel>
+            <Slider x:Name="SliderWeekdayScale"
+                    Classes="cf-slider"
+                    Minimum="0.7"
+                    Maximum="1.4"
+                    TickFrequency="0.05"
+                    SmallChange="0.05"
+                    LargeChange="0.1"
+                    IsSnapToTickEnabled="True"
+                    Value="{Binding WeekdayFontScaleValue, Mode=TwoWay}" />
+          </StackPanel>
+
+          <StackPanel Spacing="2">
+            <DockPanel LastChildFill="True">
+              <TextBlock DockPanel.Dock="Right"
+                         Text="{Binding DayFontScaleText}"
+                         Foreground="{StaticResource CfTextSecondary}"
+                         FontSize="12"
+                         FontWeight="SemiBold" />
+              <TextBlock Classes="cf-field-label" Text="日付のサイズ倍率" />
+            </DockPanel>
+            <Slider x:Name="SliderDayScale"
+                    Classes="cf-slider"
+                    Minimum="0.7"
+                    Maximum="1.4"
+                    TickFrequency="0.05"
+                    SmallChange="0.05"
+                    LargeChange="0.1"
+                    IsSnapToTickEnabled="True"
+                    Value="{Binding DayFontScaleValue, Mode=TwoWay}" />
+          </StackPanel>
+
+          <Button Classes="cf-btn cf-btn-sm"
+                  Content="文字サイズをすべて100%に戻す"
+                  HorizontalAlignment="Stretch"
+                  Command="{Binding ResetFontScalesCommand}" />
+
+          <StackPanel Spacing="4">
+            <TextBlock Classes="cf-field-hint" Text="月見出しの配置" />
+            <Border Classes="cf-segmented">
+              <Grid ColumnDefinitions="*,*,*">
+                <Button Grid.Column="0"
+                        Classes="cf-seg-btn"
+                        Classes.active="{Binding IsHeaderAlignLeft}"
+                        Content="左寄せ"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Command="{Binding SetHeaderAlignCommand}"
+                        CommandParameter="left" />
+                <Button Grid.Column="1"
+                        Classes="cf-seg-btn"
+                        Classes.active="{Binding IsHeaderAlignCenter}"
+                        Content="中央"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Command="{Binding SetHeaderAlignCommand}"
+                        CommandParameter="center" />
+                <Button Grid.Column="2"
+                        Classes="cf-seg-btn"
+                        Classes.active="{Binding IsHeaderAlignRight}"
+                        Content="右寄せ"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Command="{Binding SetHeaderAlignCommand}"
+                        CommandParameter="right" />
+              </Grid>
+            </Border>
+          </StackPanel>
+
+          <StackPanel Spacing="4">
+            <TextBlock Classes="cf-field-hint" Text="曜日・日付の配置" />
+            <Border Classes="cf-segmented">
+              <Grid ColumnDefinitions="*,*,*">
+                <Button Grid.Column="0"
+                        Classes="cf-seg-btn"
+                        Classes.active="{Binding IsDayAlignLeft}"
+                        Content="左寄せ"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Command="{Binding SetDayAlignCommand}"
+                        CommandParameter="left" />
+                <Button Grid.Column="1"
+                        Classes="cf-seg-btn"
+                        Classes.active="{Binding IsDayAlignCenter}"
+                        Content="中央"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Command="{Binding SetDayAlignCommand}"
+                        CommandParameter="center" />
+                <Button Grid.Column="2"
+                        Classes="cf-seg-btn"
+                        Classes.active="{Binding IsDayAlignRight}"
+                        Content="右寄せ"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Command="{Binding SetDayAlignCommand}"
+                        CommandParameter="right" />
+              </Grid>
+            </Border>
+          </StackPanel>
+        </StackPanel>
+      </StackPanel>
+    </Border>
+
+    <!-- 文字カラー設定セクション -->
+    <Border Classes="cf-inspector-section">
+      <StackPanel>
+        <Border Background="#8C1E293B"
+                BorderBrush="{StaticResource CfBorderSubtle}"
+                BorderThickness="0,0,0,1"
+                Padding="10,8">
+          <TextBlock Text="文字カラー設定"
+                     Foreground="{StaticResource CfTextSecondary}"
+                     FontSize="12"
+                     FontWeight="Bold" />
+        </Border>
+        <Grid Margin="10"
+              ColumnDefinitions="*,*"
+              RowDefinitions="Auto,Auto"
+              ColumnSpacing="10"
+              RowSpacing="10">
+          <views:InlineHexColorEditorView Grid.Row="0" Grid.Column="0" DataContext="{Binding SundayColorEditor}" />
+          <views:InlineHexColorEditorView Grid.Row="0" Grid.Column="1" DataContext="{Binding SaturdayColorEditor}" />
+          <views:InlineHexColorEditorView Grid.Row="1" Grid.Column="0" DataContext="{Binding HolidayColorEditor}" />
+          <views:InlineHexColorEditorView Grid.Row="1" Grid.Column="1" DataContext="{Binding WeekdayColorEditor}" />
+        </Grid>
+      </StackPanel>
+    </Border>
+  </StackPanel>
+</UserControl>
