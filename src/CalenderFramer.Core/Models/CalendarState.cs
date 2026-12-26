@@ -21,6 +21,46 @@ public sealed class CalendarState
     public Dictionary<CalendarMode, SheetAssignment[]?> AssignmentsByMode { get; set; } = new();
     public List<CalendarSheet> Sheets { get; set; } = [];
 
+    public CalendarState CloneForExport()
+    {
+        var copy = new CalendarState
+        {
+            Year = Year,
+            StartMonth = StartMonth,
+            Mode = Mode,
+            EditingTarget = EditingTarget,
+            SelectedSheetIndex = SelectedSheetIndex,
+            SelectedSlotIndex = SelectedSlotIndex,
+            ActiveTab = ActiveTab,
+            Cover = Cover.Clone(),
+            View = View.Clone(),
+            Canvas = Canvas.Clone(),
+            Label = Label.Clone(),
+            Layout = Layout.Clone(),
+            PhotoAssets = new Dictionary<string, PhotoAssetMeta>(PhotoAssets, StringComparer.Ordinal),
+            PhotoOrder = [.. PhotoOrder],
+            Sheets = Sheets.Select(static s => new CalendarSheet(
+                id: s.Id,
+                sheetIndex: s.SheetIndex,
+                months: s.Months.ToArray(),
+                slots: s.Slots.Select(static sl => new PhotoSlot(sl.PhotoId, sl.PhotoTransform.Normalize())).ToArray(),
+                caption: s.Caption)).ToList()
+        };
+
+        foreach (var (mode, arr) in AssignmentsByMode)
+        {
+            copy.AssignmentsByMode[mode] = arr?
+                .Select(static a => new SheetAssignment
+                {
+                    Slots = a.Slots.Select(static sl => new PhotoSlot(sl.PhotoId, sl.PhotoTransform.Normalize())).ToArray(),
+                    Caption = a.Caption
+                })
+                .ToArray();
+        }
+
+        return copy;
+    }
+
     public static CalendarState CreateInitial()
     {
         var initial1M = Enumerable.Range(0, 12).Select(_ => SheetAssignment.CreateEmpty()).ToArray();

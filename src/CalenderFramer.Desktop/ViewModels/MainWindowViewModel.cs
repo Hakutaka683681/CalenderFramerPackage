@@ -5,6 +5,7 @@ using CalenderFramer.Core.Constants;
 using CalenderFramer.Core.Models;
 using CalenderFramer.Desktop.Services;
 using CalenderFramer.Desktop.ViewModels.Inspector;
+using CalenderFramer.Desktop.ViewModels.Modals;
 using CalenderFramer.Infrastructure.Imaging;
 using CalenderFramer.Infrastructure.Rendering;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -28,10 +29,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public PhotoTabViewModel PhotoTab { get; }
     public LabelTabViewModel LabelTab { get; }
     public LayoutTabViewModel LayoutTab { get; }
+    public ExportModalViewModel ExportModal { get; }
     public ObservableCollection<ToastItem> Toasts { get; }
     public ToastNotificationService Toast { get; }
 
-    public bool IsAnyModalOpen => false;
+    public bool IsAnyModalOpen => ExportModal.IsOpen;
 
     [ObservableProperty]
     private string _windowTitle = $"CalenderFramer Desktop v{AppConstants.AppVersion}";
@@ -52,6 +54,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
         CalendarStore store,
         SkiaImageLoader imageLoader,
         SkiaSheetRenderer renderer,
+        IExportService exportService,
         IDialogService dialogService,
         ToastNotificationService toast)
     {
@@ -62,7 +65,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Toast = toast;
         Toasts = toast.Items;
 
-        Toolbar = new ToolbarViewModel(store, toast, PickAndAddPhotosAsync);
+        ExportModal = new ExportModalViewModel(store, exportService, dialogService, toast);
+        Toolbar = new ToolbarViewModel(store, toast, PickAndAddPhotosAsync, () => ExportModal.Open());
         SheetList = new SheetListViewModel(store, imageLoader, toast, (paths, target) => LoadAndAddFilesAsync(paths, target));
         PhotoPool = new PhotoPoolViewModel(store, imageLoader, toast, PickAndAddPhotosAsync);
         Stage = new StageViewModel(store, toast);
@@ -89,7 +93,18 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public bool TryCloseTopModalOnEscape()
     {
-        return false;
+        if (!ExportModal.IsOpen)
+        {
+            return false;
+        }
+
+        // 書き出し実行中は閉じずに Esc キーを消費する
+        if (ExportModal.IsExporting)
+        {
+            return true;
+        }
+
+        return ExportModal.RequestClose();
     }
 
     public void TryUndoWithToast()

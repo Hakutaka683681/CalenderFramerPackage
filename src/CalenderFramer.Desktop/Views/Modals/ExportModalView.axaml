@@ -1,0 +1,263 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CalenderFramer.Desktop.ViewModels.Modals"
+             x:Class="CalenderFramer.Desktop.Views.Modals.ExportModalView"
+             x:DataType="vm:ExportModalViewModel">
+  <Border MaxWidth="520"
+          Width="520"
+          MaxHeight="740"
+          Background="{StaticResource CfBgPanel}"
+          BorderBrush="{StaticResource CfBorderStrong}"
+          BorderThickness="1"
+          CornerRadius="12"
+          ClipToBounds="True"
+          HorizontalAlignment="Center"
+          VerticalAlignment="Center"
+          BoxShadow="0 24 60 0 #A6000000">
+    <DockPanel LastChildFill="True">
+      <!-- ヘッダ -->
+      <Border DockPanel.Dock="Top"
+              BorderBrush="{StaticResource CfBorderSubtle}"
+              BorderThickness="0,0,0,1"
+              Padding="18,14">
+        <DockPanel LastChildFill="True">
+          <Button DockPanel.Dock="Right"
+                  Classes="cf-icon-btn"
+                  Content="✕"
+                  IsEnabled="{Binding CanInteract}"
+                  Command="{Binding CloseModalCommand}"
+                  ToolTip.Tip="閉じる" />
+          <TextBlock Text="カレンダーの書き出し (PDF / JPG / PNG)"
+                     Foreground="{StaticResource CfTextPrimary}"
+                     FontSize="15"
+                     FontWeight="Bold"
+                     VerticalAlignment="Center" />
+        </DockPanel>
+      </Border>
+
+      <!-- フッタ -->
+      <Border DockPanel.Dock="Bottom"
+              Background="#730F172A"
+              BorderBrush="{StaticResource CfBorderSubtle}"
+              BorderThickness="0,1,0,0"
+              Padding="18,12">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+          <Button Classes="cf-btn"
+                  Content="処理キャンセル"
+                  IsVisible="{Binding IsExporting}"
+                  Command="{Binding CancelExportCommand}" />
+          <Button Classes="cf-btn"
+                  Content="閉じる"
+                  IsEnabled="{Binding CanInteract}"
+                  Command="{Binding CloseModalCommand}" />
+          <Button Classes="cf-btn cf-btn-primary"
+                  Content="書き出しを実行"
+                  IsEnabled="{Binding CanInteract}"
+                  Command="{Binding RunExportCommand}" />
+        </StackPanel>
+      </Border>
+
+      <!-- ボディ -->
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="18,16" Spacing="14">
+          <!-- 出力形式 -->
+          <StackPanel Spacing="6">
+            <TextBlock Classes="cf-field-label" Text="出力形式" />
+            <Border Classes="cf-segmented">
+              <Grid ColumnDefinitions="*,*,*">
+                <Button Grid.Column="0"
+                        Classes="cf-seg-btn"
+                        Classes.active="{Binding IsFormatPdf}"
+                        Content="PDF（印刷）"
+                        IsEnabled="{Binding CanInteract}"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Command="{Binding SetFormatCommand}"
+                        CommandParameter="pdf" />
+                <Button Grid.Column="1"
+                        Classes="cf-seg-btn"
+                        Classes.active="{Binding IsFormatJpg}"
+                        Content="JPG（写真）"
+                        IsEnabled="{Binding CanInteract}"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Command="{Binding SetFormatCommand}"
+                        CommandParameter="jpg" />
+                <Button Grid.Column="2"
+                        Classes="cf-seg-btn"
+                        Classes.active="{Binding IsFormatPng}"
+                        Content="PNG（可逆）"
+                        IsEnabled="{Binding CanInteract}"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Command="{Binding SetFormatCommand}"
+                        CommandParameter="png" />
+              </Grid>
+            </Border>
+          </StackPanel>
+
+          <!-- 出力対象 -->
+          <StackPanel Spacing="6">
+            <TextBlock Classes="cf-field-label" Text="出力対象" />
+            <Border Classes="cf-segmented">
+              <Grid ColumnDefinitions="*,*">
+                <Button Grid.Column="0"
+                        Classes="cf-seg-btn"
+                        Classes.active="{Binding IsScopeAll}"
+                        Content="{Binding ScopeAllButtonText}"
+                        IsEnabled="{Binding CanInteract}"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Command="{Binding SetScopeCommand}"
+                        CommandParameter="all" />
+                <Button Grid.Column="1"
+                        Classes="cf-seg-btn"
+                        Classes.active="{Binding IsScopeSingle}"
+                        Content="{Binding ScopeSingleButtonText}"
+                        IsEnabled="{Binding CanInteract}"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Command="{Binding SetScopeCommand}"
+                        CommandParameter="single" />
+              </Grid>
+            </Border>
+          </StackPanel>
+
+          <!-- JPG 画質スライダー -->
+          <StackPanel Spacing="4" IsVisible="{Binding IsFormatJpg}">
+            <DockPanel LastChildFill="True">
+              <TextBlock DockPanel.Dock="Right"
+                         Text="{Binding JpgQualityText}"
+                         Foreground="{StaticResource CfTextSecondary}"
+                         FontSize="12"
+                         FontWeight="SemiBold" />
+              <TextBlock Classes="cf-field-label" Text="JPG 画質" />
+            </DockPanel>
+            <Slider Classes="cf-slider"
+                    Minimum="70"
+                    Maximum="100"
+                    TickFrequency="2"
+                    SmallChange="2"
+                    LargeChange="5"
+                    IsSnapToTickEnabled="True"
+                    IsEnabled="{Binding CanInteract}"
+                    Value="{Binding JpgQualityPercent, Mode=TwoWay}" />
+            <TextBlock Classes="cf-field-hint" Text="{Binding JpgFormatHintText}" />
+          </StackPanel>
+
+          <!-- PDF / PNG 説明アラート -->
+          <Border Classes="cf-alert-info" IsVisible="{Binding ShowInfoAlert}">
+            <TextBlock Text="{Binding FormatInfoAlertText}"
+                       Foreground="#BAE6FD"
+                       FontSize="12"
+                       TextWrapping="Wrap"
+                       LineHeight="18" />
+          </Border>
+
+          <!-- サマリー -->
+          <TextBlock Classes="cf-field-hint" Text="{Binding SummaryHintText}" />
+
+          <!-- 品質チェック一覧 -->
+          <Border Background="#8C0F172A"
+                  BorderBrush="{StaticResource CfBorderSubtle}"
+                  BorderThickness="1"
+                  CornerRadius="8"
+                  ClipToBounds="True">
+            <StackPanel>
+              <Border Background="#B81E293B"
+                      BorderBrush="{StaticResource CfBorderSubtle}"
+                      BorderThickness="0,0,0,1"
+                      Padding="10,7">
+                <DockPanel LastChildFill="True">
+                  <Border DockPanel.Dock="Right"
+                          Background="{Binding QualitySummaryBadgeBg}"
+                          BorderBrush="{Binding QualitySummaryBadgeBorder}"
+                          BorderThickness="1"
+                          CornerRadius="999"
+                          Padding="7,2">
+                    <TextBlock Text="{Binding QualitySummaryBadgeText}"
+                               Foreground="{Binding QualitySummaryBadgeFg}"
+                               FontSize="10.5"
+                               FontWeight="Bold" />
+                  </Border>
+                  <TextBlock Text="書き出し前 品質チェック一覧"
+                             Foreground="{StaticResource CfTextSecondary}"
+                             FontSize="11.5"
+                             FontWeight="Bold"
+                             VerticalAlignment="Center" />
+                </DockPanel>
+              </Border>
+
+              <ScrollViewer MaxHeight="175"
+                            HorizontalScrollBarVisibility="Disabled"
+                            VerticalScrollBarVisibility="Auto">
+                <ItemsControl ItemsSource="{Binding QualityRows}">
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:QualityCheckRowViewModel">
+                      <Border BorderBrush="#73334155"
+                              BorderThickness="0,0,0,1"
+                              Padding="10,6">
+                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding Title}"
+                                       Foreground="{StaticResource CfTextSecondary}"
+                                       FontSize="11"
+                                       FontWeight="Bold"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding Detail}"
+                                       Foreground="{StaticResource CfTextMuted}"
+                                       FontSize="11"
+                                       TextTrimming="CharacterEllipsis"
+                                       VerticalAlignment="Center" />
+                          </StackPanel>
+                          <Border Grid.Column="1"
+                                  Background="{Binding BadgeBackground}"
+                                  BorderBrush="{Binding BadgeBorder}"
+                                  BorderThickness="1"
+                                  CornerRadius="999"
+                                  Padding="6,1"
+                                  VerticalAlignment="Center">
+                            <TextBlock Text="{Binding BadgeText}"
+                                       Foreground="{Binding BadgeForeground}"
+                                       FontSize="10.5"
+                                       FontWeight="Bold" />
+                          </Border>
+                          <Button Grid.Column="2"
+                                  Classes="cf-btn cf-btn-sm"
+                                  Content="移動"
+                                  IsEnabled="{Binding $parent[UserControl].((vm:ExportModalViewModel)DataContext).CanInteract}"
+                                  Command="{Binding JumpCommand}" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </ScrollViewer>
+            </StackPanel>
+          </Border>
+
+          <!-- 描画上限最適化警告 -->
+          <Border Classes="cf-alert-warn" IsVisible="{Binding IsCanvasClamped}">
+            <TextBlock Text="{Binding ClampWarningText}"
+                       Foreground="#FDE68A"
+                       FontSize="12"
+                       TextWrapping="Wrap"
+                       LineHeight="18" />
+          </Border>
+
+          <!-- 進捗表示 -->
+          <StackPanel Spacing="6" IsVisible="{Binding IsExporting}">
+            <TextBlock Classes="cf-field-hint" Text="{Binding ProgressText}" />
+            <ProgressBar Minimum="0"
+                         Maximum="100"
+                         Height="8"
+                         Value="{Binding ProgressPercent}"
+                         Foreground="{StaticResource CfAccent}"
+                         Background="{StaticResource CfBgInput}" />
+          </StackPanel>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+  </Border>
+</UserControl>

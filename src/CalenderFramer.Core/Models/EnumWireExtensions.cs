@@ -260,9 +260,24 @@ public static class EnumWireExtensions
         _ => "pdf"
     };
 
+    public static ExportFormat ParseExportFormat(string? value, ExportFormat fallback = ExportFormat.Pdf) => value switch
+    {
+        "jpg" => ExportFormat.Jpg,
+        "png" => ExportFormat.Png,
+        "pdf" => ExportFormat.Pdf,
+        _ => fallback
+    };
+
     public static string ToWireString(this ExportScope value) => value switch
     {
         ExportScope.Single => "single",
         _ => "all"
+    };
+
+    public static ExportScope ParseExportScope(string? value, ExportScope fallback = ExportScope.All) => value switch
+    {
+        "single" => ExportScope.Single,
+        "all" => ExportScope.All,
+        _ => fallback
     };
 }

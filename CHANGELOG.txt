@@ -1,6 +1,23 @@
 CalenderFramer Desktop CHANGELOG
 ================================
 
+v0.7 (2026-12-26)
+-----------------
+- ExifDateReader (IExifReader 実装) を追加し DI へ接続 (D-1):
+  - JPEG 先頭 256KB・APP1 "Exif\0\0"・II/MM 両エンディアン・部分 APP1 安全解析 (BUG-09)
+  - タグ優先順 (ExifIFD.0x9003 → 0x9004 → IFD0.0x9003 → 0x9004 → 0x0132 → ExifIFD.0x0132)
+  - 1970〜2099 範囲検証 & DateOnly 実在暦日検証 (2026:02:31 / 平年 02:29 除外、うるう年 2024:02:29 許可)
+  - SkiaImageLoader 経由で EXIF バッジ / EXIF 月割当 / 自動キャプションと完全連動
+- 書き出しエンジン＆書き出しモーダルを実装 (D-2):
+  - ExportFileNaming (HTML v2.0 ファイル名規約完全一致: 年またぎ・表紙有無・JPG/PNG/ZIP・PDF)
+  - Skia 描画の物理比例下限統一 (72dpi PDF pt 空間 / ラスタ / プレビューの完全整合) と PDF 用高 DPI 写真スロット最適化
+  - RasterExporter (JPG / PNG 単体・ZipArchive ZIP64 一括・逐次書込・原子的 .tmp 置換)
+  - VectorPdfExporter (SKDocument.CreatePdf・真のベクター文字/罫線/枠線・+3mm 塗りたし MediaBox 実寸・印刷ガイド非出力)
+  - ExportCoordinator (CloneForExport によるバックグラウンドスレッド安全化)
+  - ExportModalView / ExportModalViewModel / QualityCheckRowViewModel (品質チェック一覧・枠指定ジャンプ・
+    JPG 画質スライダー・進捗バー・CancellationToken キャンセル・実行中モーダルロック)
+- 単体テスト・Docnet.Core 自動ラスタ検証・実出力 PDF 目視確認ゲートを実施。
+
 v0.6 (2026-12-26)
 -----------------
 - 右インスペクタ「表記設定」タブ (LabelTabView / LabelTabViewModel) を実装:

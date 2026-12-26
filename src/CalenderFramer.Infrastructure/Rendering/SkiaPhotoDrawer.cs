@@ -43,7 +43,23 @@ public sealed class SkiaPhotoDrawer
         var drawn = false;
         if (asset is not null)
         {
-            if (options.UseFullResolutionPhotos)
+            if (options.PdfPhotoDpi > 0)
+            {
+                using var fullBitmap = _imageLoader.DecodeFullResolutionBitmap(asset);
+                if (fullBitmap is not null)
+                {
+                    using var slotBitmap = RenderOptimizedSlotBitmap(
+                        fullBitmap,
+                        frame,
+                        asset,
+                        slotData.PhotoTransform,
+                        options.PdfPhotoDpi,
+                        state.Canvas.BackgroundColor);
+                    DrawClippedSlotBitmap(canvas, slotBitmap, frame, style, pxPerMm);
+                    drawn = true;
+                }
+            }
+            else if (options.UseFullResolutionPhotos)
             {
                 using var fullBitmap = _imageLoader.DecodeFullResolutionBitmap(asset);
                 if (fullBitmap is not null)
@@ -154,7 +170,7 @@ public sealed class SkiaPhotoDrawer
         {
             Style = SKPaintStyle.Stroke,
             Color = strokeColor,
-            StrokeWidth = Math.Max(1f, (float)(bwMm * pxPerMm)),
+            StrokeWidth = Math.Max(0.25f, (float)(bwMm * pxPerMm)),
             IsAntialias = true
         };
 
@@ -241,7 +257,7 @@ public sealed class SkiaPhotoDrawer
                 {
                     Style = SKPaintStyle.Stroke,
                     Color = new SKColor(0x94, 0xA3, 0xB8, 89),
-                    StrokeWidth = Math.Max(1f, 0.25f * pxPerMm),
+                    StrokeWidth = Math.Max(0.25f, 0.25f * pxPerMm),
                     IsAntialias = true
                 };
 
@@ -326,6 +342,70 @@ public sealed class SkiaPhotoDrawer
 
             _textDrawer.DrawAlignedMiddleText(canvas, title, cx, cy - (subPx * 0.85f), titlePx, HorizontalTextAlign.Center, FontStyleId.Gothic, 700, textColor);
             _textDrawer.DrawAlignedMiddleText(canvas, sub, cx, cy + (titlePx * 0.85f), subPx, HorizontalTextAlign.Center, FontStyleId.Gothic, 400, textColor);
+        }
+    }
+
+    private static SKBitmap RenderOptimizedSlotBitmap(
+        SKBitmap fullBitmap,
+        RectMm frame,
+        PhotoAssetMeta asset,
+        PhotoTransform transform,
+        int targetDpi,
+        string backgroundColor)
+    {
+        var safe = Units.GetSafeCanvasSize(Math.Max(1.0, frame.W), Math.Max(1.0, frame.H), targetDpi);
+        var slotPxPerMm = (float)(safe.WidthPx / Math.Max(1.0, frame.W));
+        var info = new SKImageInfo(safe.WidthPx, safe.HeightPx, SKColorType.Bgra8888, SKAlphaType.Premul);
+        var slotBitmap = new SKBitmap(info);
+        using var slotCanvas = new SKCanvas(slotBitmap);
+        slotCanvas.Clear(SkiaColorParser.Parse(backgroundColor, SKColors.White));
+
+        var localFrame = new RectMm(0, 0, frame.W, frame.H);
+        DrawTransformedPhoto(slotCanvas, fullBitmap, localFrame, asset, transform, slotPxPerMm, style: null);
+        slotCanvas.Flush();
+        return slotBitmap;
+    }
+
+    private static void DrawClippedSlotBitmap(
+        SKCanvas canvas,
+        SKBitmap slotBitmap,
+        RectMm frame,
+        PhotoFrameStyle? style,
+        float pxPerMm)
+    {
+        var fx = (float)(frame.X * pxPerMm);
+        var fy = (float)(frame.Y * pxPerMm);
+        var fw = (float)(frame.W * pxPerMm);
+        var fh = (float)(frame.H * pxPerMm);
+
+        canvas.Save();
+        try
+        {
+            if (style is not null && style.MaxRadiusMm > 0)
+            {
+                var radiiPx = new CornerRadiiMm(
+                    style.Radii.TopLeft * pxPerMm,
+                    style.Radii.TopRight * pxPerMm,
+                    style.Radii.BottomRight * pxPerMm,
+                    style.Radii.BottomLeft * pxPerMm);
+                using var clipPath = SkiaPathHelper.CreateRoundedRectPath(fx, fy, fw, fh, radiiPx);
+                canvas.ClipPath(clipPath, SKClipOperation.Intersect, antialias: true);
+            }
+            else
+            {
+                canvas.ClipRect(new SKRect(fx, fy, fx + fw, fy + fh));
+            }
+
+            using var paint = new SKPaint
+            {
+                IsAntialias = true,
+                FilterQuality = SKFilterQuality.High
+            };
+            canvas.DrawBitmap(slotBitmap, new SKRect(fx, fy, fx + fw, fy + fh), paint);
+        }
+        finally
+        {
+            canvas.Restore();
         }
     }
 

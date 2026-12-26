@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using CalenderFramer.Application.Abstractions;
+using CalenderFramer.Core.Models;
 
 namespace CalenderFramer.Desktop.Services;
 
@@ -40,5 +41,39 @@ public sealed class AvaloniaDialogService : IDialogService
         }
 
         return paths;
+    }
+
+    public async Task<string?> PickSaveExportFileAsync(
+        string suggestedFileName,
+        ExportFormat format,
+        bool isZipArchive)
+    {
+        if (OwnerWindow is null)
+        {
+            return null;
+        }
+
+        var (title, ext, filterLabel, patterns) = isZipArchive
+            ? ("一括書き出し ZIP ファイルの保存先を選択", "zip", "ZIP アーカイブ (*.zip)", new[] { "*.zip" })
+            : format switch
+            {
+                ExportFormat.Png => ("PNG 画像の保存先を選択", "png", "PNG 画像 (*.png)", new[] { "*.png" }),
+                ExportFormat.Jpg => ("JPG 画像の保存先を選択", "jpg", "JPEG 画像 (*.jpg)", new[] { "*.jpg", "*.jpeg" }),
+                _ => ("PDF ファイルの保存先を選択", "pdf", "PDF ドキュメント (*.pdf)", new[] { "*.pdf" })
+            };
+
+        var file = await OwnerWindow.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = title,
+            SuggestedFileName = suggestedFileName,
+            DefaultExtension = ext,
+            ShowOverwritePrompt = true,
+            FileTypeChoices =
+            [
+                new FilePickerFileType(filterLabel) { Patterns = patterns }
+            ]
+        });
+
+        return file?.TryGetLocalPath();
     }
 }

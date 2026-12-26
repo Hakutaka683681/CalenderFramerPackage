@@ -6,6 +6,7 @@ using CalenderFramer.Core.Layout;
 using CalenderFramer.Desktop.Services;
 using CalenderFramer.Desktop.ViewModels;
 using CalenderFramer.Desktop.Views;
+using CalenderFramer.Infrastructure.Export;
 using CalenderFramer.Infrastructure.Fonts;
 using CalenderFramer.Infrastructure.Imaging;
 using CalenderFramer.Infrastructure.Rendering;
@@ -25,12 +26,16 @@ public partial class App : Avalonia.Application
     public override void OnFrameworkInitializationCompleted()
     {
         var services = new ServiceCollection();
+        services.AddSingleton<IExifReader, ExifDateReader>();
         services.AddSingleton<BundledFontProvider>(_ => new BundledFontProvider());
         services.AddSingleton<ITextMeasurer, SkiaTextMeasurer>();
-        services.AddSingleton<SkiaImageLoader>(_ => new SkiaImageLoader());
+        services.AddSingleton<SkiaImageLoader>(sp => new SkiaImageLoader(sp.GetRequiredService<IExifReader>()));
         services.AddSingleton<IImageLoader>(sp => sp.GetRequiredService<SkiaImageLoader>());
         services.AddSingleton<SkiaSheetRenderer>();
         services.AddSingleton<ISheetRenderer>(sp => sp.GetRequiredService<SkiaSheetRenderer>());
+        services.AddSingleton<RasterExporter>();
+        services.AddSingleton<VectorPdfExporter>();
+        services.AddSingleton<IExportService, ExportCoordinator>();
         services.AddSingleton<CalendarStore>(sp =>
         {
             var imageLoader = sp.GetRequiredService<SkiaImageLoader>();

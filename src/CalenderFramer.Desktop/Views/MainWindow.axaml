@@ -3,6 +3,7 @@
         xmlns:vm="using:CalenderFramer.Desktop.ViewModels"
         xmlns:views="using:CalenderFramer.Desktop.Views"
         xmlns:inspectorViews="using:CalenderFramer.Desktop.Views.Inspector"
+        xmlns:modalViews="using:CalenderFramer.Desktop.Views.Modals"
         xmlns:services="using:CalenderFramer.Desktop.Services"
         x:Class="CalenderFramer.Desktop.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
@@ -88,6 +89,16 @@
         </Border>
       </Grid>
     </DockPanel>
+
+    <!-- 書き出しモーダルバックドロップ -->
+    <Border x:Name="ExportModalBackdrop"
+            Background="#B8020617"
+            Padding="20"
+            IsVisible="{Binding ExportModal.IsOpen}"
+            PointerPressed="OnExportBackdropPointerPressed">
+      <modalViews:ExportModalView x:Name="ExportModalPane"
+                                  DataContext="{Binding ExportModal}" />
+    </Border>
 
     <!-- 右下トーストスタック -->
     <ItemsControl ItemsSource="{Binding Toasts}"

@@ -13,6 +13,7 @@ public sealed partial class ToolbarViewModel : ObservableObject
     private readonly CalendarStore _store;
     private readonly ToastNotificationService _toast;
     private readonly Func<Task> _addPhotosAction;
+    private readonly Action _openExportModalAction;
     private bool _syncing;
 
     public IReadOnlyList<SelectionOption> YearOptions { get; }
@@ -56,11 +57,13 @@ public sealed partial class ToolbarViewModel : ObservableObject
     public ToolbarViewModel(
         CalendarStore store,
         ToastNotificationService toast,
-        Func<Task> addPhotosAction)
+        Func<Task> addPhotosAction,
+        Action openExportModalAction)
     {
         _store = store;
         _toast = toast;
         _addPhotosAction = addPhotosAction;
+        _openExportModalAction = openExportModalAction;
 
         YearOptions = Enumerable.Range(AppConstants.YearSelectMin, AppConstants.YearSelectMax - AppConstants.YearSelectMin + 1)
             .Select(static y => new SelectionOption(y, $"{y}年"))
@@ -145,7 +148,7 @@ public sealed partial class ToolbarViewModel : ObservableObject
     [RelayCommand]
     private void OpenExportModal()
     {
-        _toast.Show("PDF / JPG / PNG 書き出しモーダルは v0.7 で接続予定です。", "warn");
+        _openExportModalAction();
     }
 
     public void RefreshFromState(CalendarState state)

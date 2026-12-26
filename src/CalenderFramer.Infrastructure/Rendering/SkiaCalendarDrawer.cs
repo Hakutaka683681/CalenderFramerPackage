@@ -33,7 +33,7 @@ public sealed class SkiaCalendarDrawer
                 (float)(m.Header.BaseFontSizeMm * pxPerMm),
                 m.FontStyle,
                 700,
-                3f);
+                Math.Max(0.35f, 0.35f * pxPerMm));
             _textDrawer.DrawAlignedMiddleText(
                 canvas,
                 m.Header.Text,
@@ -51,7 +51,7 @@ public sealed class SkiaCalendarDrawer
                 {
                     Style = SKPaintStyle.Stroke,
                     Color = new SKColor(0x64, 0x74, 0x8B, 89),
-                    StrokeWidth = Math.Max(0.75f, 0.22f * pxPerMm),
+                    StrokeWidth = Math.Max(0.25f, 0.22f * pxPerMm),
                     IsAntialias = true
                 };
                 var sy = (float)(m.Separator.YMm * pxPerMm);
@@ -71,7 +71,7 @@ public sealed class SkiaCalendarDrawer
                     (float)(wd.BaseFontSizeMm * pxPerMm),
                     m.FontStyle,
                     700,
-                    2.5f);
+                    Math.Max(0.3f, 0.3f * pxPerMm));
                 _textDrawer.DrawAlignedMiddleText(
                     canvas,
                     wd.Text,
@@ -89,7 +89,7 @@ public sealed class SkiaCalendarDrawer
                 var cx = (float)(day.XMm * pxPerMm);
                 var cy = (float)(day.YMm * pxPerMm);
                 var dayColor = SkiaColorParser.Parse(day.Color, new SKColor(0x1E, 0x29, 0x3B));
-                var dayPx = Math.Max(2.5f, (float)(day.FontSizeMm * pxPerMm));
+                var dayPx = Math.Max(0.3f, (float)(day.FontSizeMm * pxPerMm));
 
                 _textDrawer.DrawAlignedMiddleText(
                     canvas,
@@ -107,10 +107,10 @@ public sealed class SkiaCalendarDrawer
                     var hPx = _textDrawer.FitFontSizePx(
                         day.HolidayName,
                         (float)(day.HolidayMaxWidthMm * pxPerMm),
-                        Math.Max(2f, (float)(day.HolidayBaseFontSizeMm * pxPerMm)),
+                        Math.Max(0.25f, (float)(day.HolidayBaseFontSizeMm * pxPerMm)),
                         m.FontStyle,
                         600,
-                        2f);
+                        Math.Max(0.25f, 0.28f * pxPerMm));
                     _textDrawer.DrawAlignedMiddleText(
                         canvas,
                         day.HolidayName,
@@ -147,9 +147,9 @@ public sealed class SkiaCalendarDrawer
             _ => captionRect.X + padMm
         };
         var yMm = captionRect.Y + (captionRect.H / 2.0);
-        var maxWPx = Math.Max(8f, (float)((captionRect.W - (padMm * 2.0)) * pxPerMm));
-        var basePx = Math.Max(2.5f, (float)(captionRect.FontSizeMm * pxPerMm));
-        var drawnPx = _textDrawer.FitFontSizePx(text, maxWPx, basePx, state.Label.FontStyle, 500, 2f);
+        var maxWPx = Math.Max(2f * pxPerMm, (float)((captionRect.W - (padMm * 2.0)) * pxPerMm));
+        var basePx = Math.Max(0.35f, (float)(captionRect.FontSizeMm * pxPerMm));
+        var drawnPx = _textDrawer.FitFontSizePx(text, maxWPx, basePx, state.Label.FontStyle, 500, Math.Max(0.3f, 0.3f * pxPerMm));
         var color = SkiaColorParser.WithAlpha(SkiaColorParser.Parse(state.Label.WeekdayColor, new SKColor(0x33, 0x41, 0x55)), 0.82);
 
         _textDrawer.DrawAlignedMiddleText(

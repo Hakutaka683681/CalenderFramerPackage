@@ -48,6 +48,15 @@ public partial class MainWindow : Window
         };
     }
 
+    private void OnExportBackdropPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (ReferenceEquals(e.Source, ExportModalBackdrop) && _viewModel is not null)
+        {
+            _viewModel.ExportModal.RequestClose();
+            e.Handled = true;
+        }
+    }
+
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
         if (_viewModel is null)

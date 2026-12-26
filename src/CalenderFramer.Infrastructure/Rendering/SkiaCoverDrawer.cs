@@ -45,7 +45,7 @@ public sealed class SkiaCoverDrawer
                 (float)(coverGeom.Year.BaseFontSizeMm * pxPerMm),
                 coverGeom.FontStyle,
                 800,
-                2.5f);
+                Math.Max(0.35f, 0.35f * pxPerMm));
             _textDrawer.DrawAlignedMiddleText(
                 canvas,
                 coverGeom.Year.Text,
@@ -70,7 +70,7 @@ public sealed class SkiaCoverDrawer
                 (float)(al.X1Mm * pxPerMm),
                 (float)((al.YMm - (al.HeightMm / 2.0)) * pxPerMm),
                 (float)((al.X2Mm - al.X1Mm) * pxPerMm),
-                Math.Max(1f, (float)(al.HeightMm * pxPerMm)),
+                Math.Max(0.3f, (float)(al.HeightMm * pxPerMm)),
                 accentPaint);
         }
 
@@ -82,7 +82,7 @@ public sealed class SkiaCoverDrawer
                 (float)(coverGeom.Title.BaseFontSizeMm * pxPerMm),
                 coverGeom.FontStyle,
                 700,
-                2.5f);
+                Math.Max(0.35f, 0.35f * pxPerMm));
             _textDrawer.DrawAlignedMiddleText(
                 canvas,
                 coverGeom.Title.Text,
@@ -103,7 +103,7 @@ public sealed class SkiaCoverDrawer
                 (float)(coverGeom.Subtitle.BaseFontSizeMm * pxPerMm),
                 coverGeom.FontStyle,
                 500,
-                2f);
+                Math.Max(0.3f, 0.3f * pxPerMm));
             _textDrawer.DrawAlignedMiddleText(
                 canvas,
                 coverGeom.Subtitle.Text,
