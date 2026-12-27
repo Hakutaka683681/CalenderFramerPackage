@@ -1,19 +1,17 @@
 using System.Collections.ObjectModel;
 using Avalonia.Media;
-using Avalonia.Media.Imaging;
 using CalenderFramer.Application.State;
 using CalenderFramer.Core.Calendar;
 using CalenderFramer.Core.Constants;
 using CalenderFramer.Core.Layout;
 using CalenderFramer.Core.Models;
 using CalenderFramer.Desktop.Services;
-using CalenderFramer.Infrastructure.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace CalenderFramer.Desktop.ViewModels;
 
-public sealed partial class SheetListViewModel : ObservableObject
+public sealed partial class SheetListViewModel : ObservableObject, IDisposable
 {
     private static readonly IBrush DotNone = new SolidColorBrush(Color.Parse("#475569"));
     private static readonly IBrush DotOk = new SolidColorBrush(Color.Parse("#22C55E"));
@@ -28,10 +26,11 @@ public sealed partial class SheetListViewModel : ObservableObject
     private static readonly IBrush CardBorderActive = new SolidColorBrush(Color.Parse("#38BDF8"));
 
     private readonly CalendarStore _store;
-    private readonly SkiaImageLoader _imageLoader;
+    private readonly ThumbnailCacheService _thumbnailCache;
     private readonly ToastNotificationService _toast;
     private readonly Func<IReadOnlyList<string>, PhotoDropTarget, Task> _loadAndAssignFilesAction;
-    private readonly Dictionary<string, Bitmap> _thumbnailBitmaps = new(StringComparer.Ordinal);
+    private readonly IDisposable _subscription;
+    private bool _disposed;
 
     [ObservableProperty]
     private string _headerTitle = "シート一覧 (12枚)";
@@ -43,17 +42,17 @@ public sealed partial class SheetListViewModel : ObservableObject
 
     public SheetListViewModel(
         CalendarStore store,
-        SkiaImageLoader imageLoader,
+        ThumbnailCacheService thumbnailCache,
         ToastNotificationService toast,
         Func<IReadOnlyList<string>, PhotoDropTarget, Task> loadAndAssignFilesAction)
     {
         _store = store;
-        _imageLoader = imageLoader;
+        _thumbnailCache = thumbnailCache;
         _toast = toast;
         _loadAndAssignFilesAction = loadAndAssignFilesAction;
 
         RefreshFromState(store.State);
-        store.Subscribe((state, scope) =>
+        _subscription = store.Subscribe((state, scope) =>
         {
             if (scope is StateChangeScope.All or StateChangeScope.SheetListOnly)
             {
@@ -184,7 +183,7 @@ public sealed partial class SheetListViewModel : ObservableObject
                 isActive: isCoverActive,
                 hasAnyPhoto: coverAsset is not null,
                 cardToolTip: "写真やファイルをドロップして表紙に配置",
-                thumbnail: coverAsset is not null ? GetOrLoadThumbnail(coverAsset.Id) : null,
+                thumbnail: coverAsset is not null ? _thumbnailCache.GetOrLoad(coverAsset.Id) : null,
                 dpiDotBrush: coverDot,
                 cardBackground: isCoverActive ? CardBgActive : CardBgCover,
                 cardBorderBrush: isCoverActive ? CardBorderActive : CardBorderCover,
@@ -246,55 +245,25 @@ public sealed partial class SheetListViewModel : ObservableObject
                 isActive: isActive,
                 hasAnyPhoto: filledCount > 0,
                 cardToolTip: filledCount > 0 ? "ドラッグして他のシートと写真を入れ替えます" : "写真やファイルをドロップして配置",
-                thumbnail: thumbAsset is not null ? GetOrLoadThumbnail(thumbAsset.Id) : null,
+                thumbnail: thumbAsset is not null ? _thumbnailCache.GetOrLoad(thumbAsset.Id) : null,
                 dpiDotBrush: dotBrush,
                 cardBackground: isActive ? CardBgActive : CardBgNormal,
                 cardBorderBrush: isActive ? CardBorderActive : CardBorderNormal,
                 selectAction: () => _store.SelectSheet(idx)));
         }
 
-        PruneEvictedThumbnails(state);
+        _thumbnailCache.PruneEvicted(state);
     }
 
-    private void PruneEvictedThumbnails(CalendarState state)
+    public void Dispose()
     {
-        List<string>? toRemove = null;
-        foreach (var (id, bmp) in _thumbnailBitmaps)
+        if (_disposed)
         {
-            if (!state.PhotoAssets.ContainsKey(id) && _imageLoader.GetThumbnailPngBytes(id) is null)
-            {
-                bmp.Dispose();
-                toRemove ??= [];
-                toRemove.Add(id);
-            }
+            return;
         }
 
-        if (toRemove is not null)
-        {
-            foreach (var id in toRemove)
-            {
-                _thumbnailBitmaps.Remove(id);
-            }
-        }
-    }
-
-    private Bitmap? GetOrLoadThumbnail(string photoId)
-    {
-        if (_thumbnailBitmaps.TryGetValue(photoId, out var existing))
-        {
-            return existing;
-        }
-
-        var bytes = _imageLoader.GetThumbnailPngBytes(photoId);
-        if (bytes is null || bytes.Length == 0)
-        {
-            return null;
-        }
-
-        using var ms = new MemoryStream(bytes);
-        var bmp = new Bitmap(ms);
-        _thumbnailBitmaps[photoId] = bmp;
-        return bmp;
+        _disposed = true;
+        _subscription.Dispose();
     }
 
     private static IBrush ToBrush(DpiStatusLevel level) => level switch

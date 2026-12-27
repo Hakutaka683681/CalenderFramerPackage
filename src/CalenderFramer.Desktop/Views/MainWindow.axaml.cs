@@ -10,11 +10,14 @@ namespace CalenderFramer.Desktop.Views;
 public partial class MainWindow : Window
 {
     private MainWindowViewModel? _viewModel;
+    private bool _flushCompleted;
+    private bool _isFlushingOnClose;
 
     public MainWindow()
     {
         InitializeComponent();
         AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
+        Closing += OnWindowClosing;
     }
 
     public void Initialize(MainWindowViewModel viewModel)
@@ -24,36 +27,59 @@ public partial class MainWindow : Window
         StagePane.AttachRenderer(viewModel.Store, viewModel.Renderer);
 
         StagePane.AddPhotosRequested += async (_, _) =>
-        {
-            if (_viewModel is not null)
-            {
-                await _viewModel.PickAndAddPhotosAsync();
-            }
-        };
+            await RunUiAsync(() => _viewModel?.PickAndAddPhotosAsync() ?? Task.CompletedTask, "写真の追加に失敗しました");
 
         StagePane.FilesDropped += async (_, args) =>
-        {
-            if (_viewModel is not null)
-            {
-                await _viewModel.LoadAndAddFilesAsync(args.FilePaths, args.Target);
-            }
-        };
+            await RunUiAsync(() => _viewModel?.LoadAndAddFilesAsync(args.FilePaths, args.Target) ?? Task.CompletedTask, "写真の読み込みに失敗しました");
 
         PoolView.FilesDropped += async (_, paths) =>
-        {
-            if (_viewModel is not null)
-            {
-                await _viewModel.LoadAndAddFilesAsync(paths);
-            }
-        };
+            await RunUiAsync(() => _viewModel?.LoadAndAddFilesAsync(paths) ?? Task.CompletedTask, "写真の読み込みに失敗しました");
 
         Opened += async (_, _) =>
+            await RunUiAsync(() => _viewModel?.InitializePersistenceAsync() ?? Task.CompletedTask, "下書き確認に失敗しました");
+    }
+
+    private async void OnWindowClosing(object? sender, WindowClosingEventArgs e)
+    {
+        if (_flushCompleted || _viewModel is null || !_viewModel.HasPendingAutoSave)
         {
-            if (_viewModel is not null)
-            {
-                await _viewModel.InitializePersistenceAsync();
-            }
-        };
+            return;
+        }
+
+        e.Cancel = true;
+        if (_isFlushingOnClose)
+        {
+            return;
+        }
+
+        _isFlushingOnClose = true;
+        try
+        {
+            await _viewModel.FlushPendingAutoSaveAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.TraceWarning($"FlushPendingAutoSaveAsync on close failed: {ex.Message}");
+        }
+        finally
+        {
+            _flushCompleted = true;
+            _isFlushingOnClose = false;
+            Close();
+        }
+    }
+
+    private async Task RunUiAsync(Func<Task> action, string fallbackErrorMessage)
+    {
+        try
+        {
+            await action();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.TraceWarning($"Unhandled UI async error: {ex.Message}");
+            _viewModel?.Toast.Show(string.IsNullOrWhiteSpace(ex.Message) ? fallbackErrorMessage : ex.Message, "error");
+        }
     }
 
     private void OnProjectBackdropPointerPressed(object? sender, PointerPressedEventArgs e)

@@ -165,9 +165,9 @@ public sealed class RasterExporter
                 File.Delete(path);
             }
         }
-        catch
+        catch (Exception ex)
         {
-            // 後始末失敗は無視
+            System.Diagnostics.Trace.TraceWarning($"Failed to delete temp file '{path}': {ex.Message}");
         }
     }
 }

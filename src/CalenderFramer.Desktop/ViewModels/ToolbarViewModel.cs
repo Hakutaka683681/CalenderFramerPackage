@@ -8,9 +8,10 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace CalenderFramer.Desktop.ViewModels;
 
-public sealed partial class ToolbarViewModel : ObservableObject
+public sealed partial class ToolbarViewModel : ObservableObject, IDisposable
 {
     private readonly CalendarStore _store;
+    private IDisposable? _subscription;
     private readonly ToastNotificationService _toast;
     private readonly Func<Task> _addPhotosAction;
     private readonly Action _openProjectModalAction;
@@ -79,13 +80,19 @@ public sealed partial class ToolbarViewModel : ObservableObject
         _selectedStartMonth = StartMonthOptions.FirstOrDefault(o => o.Value == store.State.StartMonth) ?? StartMonthOptions[0];
 
         RefreshFromState(store.State);
-        store.Subscribe((state, scope) =>
+        _subscription = store.Subscribe((state, scope) =>
         {
             if (scope is StateChangeScope.All or StateChangeScope.ToolbarOnly)
             {
                 Avalonia.Threading.Dispatcher.UIThread.Post(() => RefreshFromState(state));
             }
         });
+    }
+
+    public void Dispose()
+    {
+        _subscription?.Dispose();
+        _subscription = null;
     }
 
     partial void OnSelectedYearChanged(SelectionOption value)

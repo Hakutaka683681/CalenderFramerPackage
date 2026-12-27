@@ -7,19 +7,20 @@ using CalenderFramer.Core.Models;
 using CalenderFramer.Desktop.Services;
 using CalenderFramer.Desktop.ViewModels.Inspector;
 using CalenderFramer.Desktop.ViewModels.Modals;
-using CalenderFramer.Infrastructure.Imaging;
 using CalenderFramer.Infrastructure.Rendering;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace CalenderFramer.Desktop.ViewModels;
 
-public sealed partial class MainWindowViewModel : ObservableObject
+public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
 {
     private readonly CalendarStore _store;
     private readonly AutoSaveCoordinator _autoSave;
     private readonly IImageLoader _imageLoader;
     private readonly IDialogService _dialogService;
+    private readonly IDisposable _subscription;
+    private bool _disposed;
 
     public CalendarStore Store => _store;
     public SkiaSheetRenderer Renderer { get; }
@@ -55,7 +56,8 @@ public sealed partial class MainWindowViewModel : ObservableObject
 
     public MainWindowViewModel(
         CalendarStore store,
-        SkiaImageLoader imageLoader,
+        IImageLoader imageLoader,
+        ThumbnailCacheService thumbnailCache,
         SkiaSheetRenderer renderer,
         IExportService exportService,
         IProjectRepository projectRepository,
@@ -77,10 +79,10 @@ public sealed partial class MainWindowViewModel : ObservableObject
             store,
             toast,
             PickAndAddPhotosAsync,
-            () => _ = ProjectModal.OpenAsync(),
+            () => _ = OpenProjectModalSafeAsync(),
             () => ExportModal.Open());
-        SheetList = new SheetListViewModel(store, imageLoader, toast, (paths, target) => LoadAndAddFilesAsync(paths, target));
-        PhotoPool = new PhotoPoolViewModel(store, imageLoader, toast, PickAndAddPhotosAsync);
+        SheetList = new SheetListViewModel(store, thumbnailCache, toast, (paths, target) => LoadAndAddFilesAsync(paths, target));
+        PhotoPool = new PhotoPoolViewModel(store, thumbnailCache, toast, PickAndAddPhotosAsync);
         Stage = new StageViewModel(store, autoSave, toast);
         CanvasTab = new CanvasTabViewModel(store, toast);
         PhotoTab = new PhotoTabViewModel(store, toast, PickAndAddPhotosAsync);
@@ -88,13 +90,50 @@ public sealed partial class MainWindowViewModel : ObservableObject
         LayoutTab = new LayoutTabViewModel(store, toast);
 
         RefreshActiveTabFlags(store.State);
-        store.Subscribe((state, scope) =>
+        _subscription = store.Subscribe((state, scope) =>
         {
             if (scope is StateChangeScope.All or StateChangeScope.Inspector)
             {
                 Avalonia.Threading.Dispatcher.UIThread.Post(() => RefreshActiveTabFlags(state));
             }
         });
+    }
+
+    public bool HasPendingAutoSave => _autoSave.HasPendingSave && !_autoSave.AutoSaveSuspended;
+
+    public Task FlushPendingAutoSaveAsync() => _autoSave.FlushPendingSaveAsync();
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _subscription.Dispose();
+        Toolbar.Dispose();
+        SheetList.Dispose();
+        PhotoPool.Dispose();
+        Stage.Dispose();
+        CanvasTab.Dispose();
+        PhotoTab.Dispose();
+        LabelTab.Dispose();
+        LayoutTab.Dispose();
+        ProjectModal.Dispose();
+    }
+
+    private async Task OpenProjectModalSafeAsync()
+    {
+        try
+        {
+            await ProjectModal.OpenAsync();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.TraceWarning($"OpenProjectModalSafeAsync failed: {ex.Message}");
+            Toast.Show("保存・テンプレート画面の読込に失敗しました", "error");
+        }
     }
 
     [RelayCommand]

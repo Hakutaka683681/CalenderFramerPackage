@@ -312,17 +312,7 @@ public sealed class CalendarStageControl : Control
             return;
         }
 
-        var paths = new List<string>();
-        foreach (var item in e.DataTransfer.Items)
-        {
-            var file = item.TryGetRaw(DataFormat.File) as Avalonia.Platform.Storage.IStorageItem;
-            var local = file?.Path?.LocalPath;
-            if (!string.IsNullOrWhiteSpace(local))
-            {
-                paths.Add(local);
-            }
-        }
-
+        var paths = DragDropPathHelper.ExtractLocalFilePaths(e.DataTransfer);
         if (paths.Count == 0)
         {
             return;
@@ -467,11 +457,12 @@ public sealed class CalendarStageControl : Control
                 (float)_paperRect.Bottom);
 
             // 台紙ドロップシャドウ
+            using var shadowFilter = SKImageFilter.CreateDropShadowOnly(0f, 18f, 22f, 22f, new SKColor(0, 0, 0, 148));
             using (var shadowPaint = new SKPaint
             {
                 Color = new SKColor(0, 0, 0, 148),
                 IsAntialias = true,
-                ImageFilter = SKImageFilter.CreateDropShadowOnly(0f, 18f, 22f, 22f, new SKColor(0, 0, 0, 148))
+                ImageFilter = shadowFilter
             })
             {
                 canvas.DrawRect(paperSkRect, shadowPaint);

@@ -1,9 +1,9 @@
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Threading;
 using CalenderFramer.Application.Abstractions;
 using CalenderFramer.Application.Services;
 using CalenderFramer.Application.State;
-using CalenderFramer.Core.Layout;
 using CalenderFramer.Desktop.Services;
 using CalenderFramer.Desktop.ViewModels;
 using CalenderFramer.Desktop.Views;
@@ -30,9 +30,9 @@ public partial class App : Avalonia.Application
         var services = new ServiceCollection();
         services.AddSingleton<IExifReader, ExifDateReader>();
         services.AddSingleton<BundledFontProvider>(_ => new BundledFontProvider());
-        services.AddSingleton<ITextMeasurer, SkiaTextMeasurer>();
         services.AddSingleton<SkiaImageLoader>(sp => new SkiaImageLoader(sp.GetRequiredService<IExifReader>()));
         services.AddSingleton<IImageLoader>(sp => sp.GetRequiredService<SkiaImageLoader>());
+        services.AddSingleton<ThumbnailCacheService>();
         services.AddSingleton<SkiaSheetRenderer>();
         services.AddSingleton<ISheetRenderer>(sp => sp.GetRequiredService<SkiaSheetRenderer>());
         services.AddSingleton<RasterExporter>();
@@ -42,11 +42,11 @@ public partial class App : Avalonia.Application
         services.AddSingleton<LocalFileProjectRepository>(sp =>
             new LocalFileProjectRepository(
                 sp.GetRequiredService<AppDataPaths>(),
-                sp.GetRequiredService<SkiaImageLoader>()));
+                sp.GetRequiredService<IImageLoader>()));
         services.AddSingleton<IProjectRepository>(sp => sp.GetRequiredService<LocalFileProjectRepository>());
         services.AddSingleton<CalendarStore>(sp =>
         {
-            var imageLoader = sp.GetRequiredService<SkiaImageLoader>();
+            var imageLoader = sp.GetRequiredService<IImageLoader>();
             var store = new CalendarStore();
             store.OnAssetDisposed = asset => imageLoader.EvictCache(asset.Id);
             return store;
@@ -55,7 +55,11 @@ public partial class App : Avalonia.Application
             new AutoSaveCoordinator(
                 sp.GetRequiredService<CalendarStore>(),
                 sp.GetRequiredService<IProjectRepository>(),
-                sp.GetRequiredService<IImageLoader>()));
+                sp.GetRequiredService<IImageLoader>(),
+                debounceMs: 1200,
+                dispatchToUi: action => Dispatcher.UIThread.CheckAccess()
+                    ? RunInline(action)
+                    : Dispatcher.UIThread.InvokeAsync(action).GetTask()));
         services.AddSingleton<ToastNotificationService>();
         services.AddSingleton<AvaloniaDialogService>();
         services.AddSingleton<IDialogService>(sp => sp.GetRequiredService<AvaloniaDialogService>());
@@ -72,5 +76,11 @@ public partial class App : Avalonia.Application
         }
 
         base.OnFrameworkInitializationCompleted();
+    }
+
+    private static Task RunInline(Action action)
+    {
+        action();
+        return Task.CompletedTask;
     }
 }

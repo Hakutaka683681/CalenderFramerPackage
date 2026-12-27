@@ -10,9 +10,10 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace CalenderFramer.Desktop.ViewModels.Inspector;
 
-public sealed partial class CanvasTabViewModel : ObservableObject
+public sealed partial class CanvasTabViewModel : ObservableObject, IDisposable
 {
     private readonly CalendarStore _store;
+    private IDisposable? _subscription;
     private readonly ToastNotificationService _toast;
     private bool _syncing;
     private bool _suppressLiveEcho;
@@ -134,7 +135,7 @@ public sealed partial class CanvasTabViewModel : ObservableObject
         _selectedPreset = CanvasPresets.GetById(store.State.Canvas.PresetId);
 
         RefreshFromState(store.State);
-        store.Subscribe((state, scope) =>
+        _subscription = store.Subscribe((state, scope) =>
         {
             if (_suppressLiveEcho && scope == StateChangeScope.PreviewOnly)
             {
@@ -146,6 +147,12 @@ public sealed partial class CanvasTabViewModel : ObservableObject
                 Avalonia.Threading.Dispatcher.UIThread.Post(() => RefreshFromState(state));
             }
         });
+    }
+
+    public void Dispose()
+    {
+        _subscription?.Dispose();
+        _subscription = null;
     }
 
     partial void OnSelectedPresetChanged(CanvasPreset value)

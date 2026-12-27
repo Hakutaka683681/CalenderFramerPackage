@@ -11,13 +11,14 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace CalenderFramer.Desktop.ViewModels.Modals;
 
-public sealed partial class ProjectModalViewModel : ObservableObject
+public sealed partial class ProjectModalViewModel : ObservableObject, IDisposable
 {
     private readonly CalendarStore _store;
     private readonly IProjectRepository _repository;
     private readonly AutoSaveCoordinator _autoSave;
     private readonly IDialogService _dialogService;
     private readonly ToastNotificationService _toast;
+    private bool _disposed;
 
     [ObservableProperty]
     private bool _isOpen;
@@ -66,6 +67,38 @@ public sealed partial class ProjectModalViewModel : ObservableObject
                 isBuiltin: true,
                 applyAction: () => ApplyBuiltinTemplate(tpl)))
             .ToArray();
+
+        _autoSave.StatusChanged += OnAutoSaveStatusChanged;
+    }
+
+    private void OnAutoSaveStatusChanged()
+    {
+        if (_disposed || !IsOpen)
+        {
+            return;
+        }
+
+        Avalonia.Threading.Dispatcher.UIThread.Post(UpdateDraftStatusHint);
+    }
+
+    private void UpdateDraftStatusHint()
+    {
+        var modeLabel = _repository.IsPortableMode ? "ポータブル (.\\data\\)" : "通常 (%LocalAppData%)";
+        var savedLabel = _autoSave.LastDraftSavedAtUtc.HasValue
+            ? $"最終保存: {AutoSaveCoordinator.FormatDateTimeShort(_autoSave.LastDraftSavedAtUtc.Value)}"
+            : "保存済み下書きなし";
+        DraftStatusHintText = $"{savedLabel} ・ 保存先: {modeLabel} ・ 編集後 1.2秒で自動保存します。";
+    }
+
+    public void Dispose()
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _autoSave.StatusChanged -= OnAutoSaveStatusChanged;
     }
 
     public async Task OpenAsync()
@@ -222,11 +255,7 @@ public sealed partial class ProjectModalViewModel : ObservableObject
 
     public async Task RefreshAsync()
     {
-        var modeLabel = _repository.IsPortableMode ? "ポータブル (.\\data\\)" : "通常 (%LocalAppData%)";
-        var savedLabel = _autoSave.LastDraftSavedAtUtc.HasValue
-            ? $"最終保存: {AutoSaveCoordinator.FormatDateTimeShort(_autoSave.LastDraftSavedAtUtc.Value)}"
-            : "保存済み下書きなし";
-        DraftStatusHintText = $"{savedLabel} ・ 保存先: {modeLabel} ・ 編集後 1.2秒で自動保存します。";
+        UpdateDraftStatusHint();
 
         try
         {
@@ -240,14 +269,27 @@ public sealed partial class ProjectModalViewModel : ObservableObject
                     $"{AutoSaveCoordinator.FormatDateTimeShort(rec.CreatedAtUtc)} 保存 ・ {LabelPresets.ModeSpecs[rec.Data.Mode].Label}",
                     isBuiltin: false,
                     applyAction: () => ApplyUserTemplate(rec),
-                    deleteAction: () => _ = DeleteUserTemplateAsync(rec.Id)))
+                    deleteAction: () => _ = DeleteUserTemplateSafeAsync(rec.Id)))
                 .ToArray();
         }
-        catch
+        catch (Exception ex)
         {
+            System.Diagnostics.Trace.TraceWarning($"Template list load failed: {ex.Message}");
             UserTemplates = [];
             MyTemplatesCountText = "保存済みマイテンプレート (読込失敗)";
             HasNoUserTemplates = true;
+        }
+    }
+
+    private async Task DeleteUserTemplateSafeAsync(string id)
+    {
+        try
+        {
+            await DeleteUserTemplateAsync(id);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.TraceWarning($"DeleteUserTemplateSafeAsync failed: {ex.Message}");
         }
     }
 

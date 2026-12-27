@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using CalenderFramer.Application.Abstractions;
 using CalenderFramer.Application.State;
 using CalenderFramer.Core.Models;
@@ -5,7 +6,8 @@ using CalenderFramer.Core.Models;
 namespace CalenderFramer.Application.Services;
 
 /// <summary>
-/// 1.2 秒デバウンス自動保存・起動時復元待ちによる上書き停止・ユーザー操作後の再開 (BUG-11) を管理する。
+/// 1.2 秒デバウンス自動保存・終了時フラッシュ・スレッド安全なスナップショット/復元・
+/// 起動時復元待ちによる上書き停止・ユーザー操作後の再開 (BUG-11) を管理する。
 /// </summary>
 public sealed class AutoSaveCoordinator : IDisposable
 {
@@ -13,12 +15,15 @@ public sealed class AutoSaveCoordinator : IDisposable
     private readonly IProjectRepository _repository;
     private readonly IImageLoader _imageLoader;
     private readonly int _debounceMs;
+    private readonly Func<Action, Task> _dispatchToUi;
     private readonly object _timerLock = new();
     private IDisposable? _subscription;
     private Timer? _debounceTimer;
+    private volatile bool _hasPendingSave;
     private bool _disposed;
 
     public bool AutoSaveSuspended { get; private set; } = true;
+    public bool HasPendingSave => _hasPendingSave;
     public DraftLoadResult? PendingDraft { get; private set; }
     public bool HasPendingDraft => PendingDraft is not null;
     public DateTimeOffset? LastDraftSavedAtUtc { get; private set; }
@@ -32,12 +37,18 @@ public sealed class AutoSaveCoordinator : IDisposable
         CalendarStore store,
         IProjectRepository repository,
         IImageLoader imageLoader,
-        int debounceMs = 1200)
+        int debounceMs = 1200,
+        Func<Action, Task>? dispatchToUi = null)
     {
         _store = store;
         _repository = repository;
         _imageLoader = imageLoader;
         _debounceMs = Math.Max(20, debounceMs);
+        _dispatchToUi = dispatchToUi ?? (action =>
+        {
+            action();
+            return Task.CompletedTask;
+        });
 
         _subscription = _store.Subscribe((_, scope) =>
         {
@@ -70,8 +81,9 @@ public sealed class AutoSaveCoordinator : IDisposable
                 SetStatus("自動保存待機中", AutoSaveStatusKind.Neutral);
             }
         }
-        catch
+        catch (Exception ex)
         {
+            Trace.TraceWarning($"AutoSave InitializeAsync failed: {ex.Message}");
             AutoSaveSuspended = true;
             SetStatus("自動保存利用不可", AutoSaveStatusKind.Neutral);
         }
@@ -91,11 +103,38 @@ public sealed class AutoSaveCoordinator : IDisposable
                 return;
             }
 
+            _hasPendingSave = true;
             _debounceTimer?.Dispose();
             _debounceTimer = new Timer(_ => _ = ExecuteScheduledSaveAsync(), null, _debounceMs, Timeout.Infinite);
         }
 
         SetStatus("自動保存待ち...", AutoSaveStatusKind.Saving);
+    }
+
+    /// <summary>
+    /// デバウンス待機中の未保存変更があれば直ちに保存を確定する（アプリ終了時向け）。
+    /// </summary>
+    public async Task FlushPendingSaveAsync(CancellationToken cancellationToken = default)
+    {
+        if (_disposed || AutoSaveSuspended || !_hasPendingSave)
+        {
+            return;
+        }
+
+        StopTimer();
+        _hasPendingSave = false;
+
+        try
+        {
+            var snapshotState = await CaptureStateCloneOnUiThreadAsync().ConfigureAwait(false);
+            var res = await _repository.SaveDraftAsync(snapshotState, cancellationToken).ConfigureAwait(false);
+            LastDraftSavedAtUtc = res.SavedAtUtc;
+            SetStatus($"自動保存済 {FormatTimeShort(res.SavedAtUtc)}", AutoSaveStatusKind.Saved);
+        }
+        catch (Exception ex)
+        {
+            Trace.TraceWarning($"AutoSave FlushPendingSaveAsync failed: {ex.Message}");
+        }
     }
 
     /// <summary>
@@ -149,26 +188,32 @@ public sealed class AutoSaveCoordinator : IDisposable
                     OriginalFilePath = meta.OriginalFilePath ?? loaded.OriginalFilePath
                 });
             }
-            catch
+            catch (Exception ex)
             {
+                Trace.TraceWarning($"Draft photo restore skipped '{meta.Name}': {ex.Message}");
                 skipped++;
             }
         }
 
-        _store.RestoreFromDraft(draft.Snapshot, restoredAssets);
-        LastDraftSavedAtUtc = draft.SavedAtUtc;
-        PendingDraft = null;
-        RestoreBannerText = string.Empty;
-        AutoSaveSuspended = false;
-        StopTimer();
-        SetStatus($"復元済 ({FormatTimeShort(draft.SavedAtUtc)})", AutoSaveStatusKind.Saved);
+        await _dispatchToUi(() =>
+        {
+            _store.RestoreFromDraft(draft.Snapshot, restoredAssets);
+            LastDraftSavedAtUtc = draft.SavedAtUtc;
+            PendingDraft = null;
+            RestoreBannerText = string.Empty;
+            AutoSaveSuspended = false;
+            _hasPendingSave = false;
+            StopTimer();
+        }).ConfigureAwait(false);
 
+        SetStatus($"復元済 ({FormatTimeShort(draft.SavedAtUtc)})", AutoSaveStatusKind.Saved);
         return new DraftRestoreResult(restoredAssets.Count, skipped);
     }
 
     public async Task DiscardPendingDraftAsync(CancellationToken cancellationToken = default)
     {
         StopTimer();
+        _hasPendingSave = false;
         PendingDraft = null;
         RestoreBannerText = string.Empty;
         AutoSaveSuspended = false;
@@ -180,8 +225,10 @@ public sealed class AutoSaveCoordinator : IDisposable
     public async Task<DraftSaveResult> SaveDraftNowAsync(CancellationToken cancellationToken = default)
     {
         StopTimer();
+        _hasPendingSave = false;
         SetStatus("保存中...", AutoSaveStatusKind.Saving);
-        var res = await _repository.SaveDraftAsync(_store.State, cancellationToken).ConfigureAwait(false);
+        var snapshotState = await CaptureStateCloneOnUiThreadAsync().ConfigureAwait(false);
+        var res = await _repository.SaveDraftAsync(snapshotState, cancellationToken).ConfigureAwait(false);
         LastDraftSavedAtUtc = res.SavedAtUtc;
         PendingDraft = null;
         RestoreBannerText = string.Empty;
@@ -193,6 +240,7 @@ public sealed class AutoSaveCoordinator : IDisposable
     public async Task ClearDraftNowAsync(CancellationToken cancellationToken = default)
     {
         StopTimer();
+        _hasPendingSave = false;
         await _repository.ClearDraftAsync(cancellationToken).ConfigureAwait(false);
         LastDraftSavedAtUtc = null;
         PendingDraft = null;
@@ -225,6 +273,13 @@ public sealed class AutoSaveCoordinator : IDisposable
         StopTimer();
     }
 
+    private async Task<CalendarState> CaptureStateCloneOnUiThreadAsync()
+    {
+        CalendarState? clone = null;
+        await _dispatchToUi(() => clone = _store.State.CloneForExport()).ConfigureAwait(false);
+        return clone ?? _store.State.CloneForExport();
+    }
+
     private async Task ExecuteScheduledSaveAsync()
     {
         if (_disposed || AutoSaveSuspended)
@@ -232,14 +287,17 @@ public sealed class AutoSaveCoordinator : IDisposable
             return;
         }
 
+        _hasPendingSave = false;
         try
         {
-            var res = await _repository.SaveDraftAsync(_store.State).ConfigureAwait(false);
+            var snapshotState = await CaptureStateCloneOnUiThreadAsync().ConfigureAwait(false);
+            var res = await _repository.SaveDraftAsync(snapshotState).ConfigureAwait(false);
             LastDraftSavedAtUtc = res.SavedAtUtc;
             SetStatus($"自動保存済 {FormatTimeShort(res.SavedAtUtc)}", AutoSaveStatusKind.Saved);
         }
-        catch
+        catch (Exception ex)
         {
+            Trace.TraceWarning($"AutoSave ExecuteScheduledSaveAsync failed: {ex.Message}");
             SetStatus("自動保存失敗", AutoSaveStatusKind.Neutral);
         }
     }

@@ -38,6 +38,25 @@
     <SolidColorBrush x:Key="CfDanger" Color="{StaticResource CfDangerColor}" />
     <SolidColorBrush x:Key="CfDangerSoft" Color="#29EF4444" />
     <SolidColorBrush x:Key="CfAccentTextDark" Color="#082F49" />
+
+    <!-- FluentTheme 内部コントロールの OS アクセント漏出を完全遮断 -->
+    <SolidColorBrush x:Key="SliderTrackValueFill" Color="#38BDF8" />
+    <SolidColorBrush x:Key="SliderTrackValueFillPointerOver" Color="#7DD3FC" />
+    <SolidColorBrush x:Key="SliderTrackValueFillPressed" Color="#0EA5E9" />
+    <SolidColorBrush x:Key="SliderThumbBackground" Color="#38BDF8" />
+    <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#7DD3FC" />
+    <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#0EA5E9" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillChecked" Color="#38BDF8" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPointerOver" Color="#7DD3FC" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundFillCheckedPressed" Color="#0EA5E9" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeChecked" Color="#38BDF8" />
+    <SolidColorBrush x:Key="CheckBoxCheckBackgroundStrokeCheckedPointerOver" Color="#7DD3FC" />
+    <SolidColorBrush x:Key="CheckBoxCheckGlyphForegroundChecked" Color="#082F49" />
+    <SolidColorBrush x:Key="RadioButtonOuterEllipseCheckedStroke" Color="#38BDF8" />
+    <SolidColorBrush x:Key="RadioButtonOuterEllipseCheckedStrokePointerOver" Color="#7DD3FC" />
+    <SolidColorBrush x:Key="RadioButtonOuterEllipseCheckedFill" Color="#38BDF8" />
+    <SolidColorBrush x:Key="RadioButtonOuterEllipseCheckedFillPointerOver" Color="#7DD3FC" />
+    <SolidColorBrush x:Key="RadioButtonCheckGlyphFillChecked" Color="#082F49" />
   </Styles.Resources>
 
   <!-- ベーステキスト -->
@@ -256,7 +275,7 @@
     <Setter Property="Height" Value="24" />
     <Setter Property="Padding" Value="0" />
     <Setter Property="CornerRadius" Value="5" />
-    <Setter Property="BorderBrush" Value="{StaticResource CfBorderStrong}" />
+    <Setter Property="BorderBrush" Value="#64748B" />
     <Setter Property="BorderThickness" Value="2" />
     <Setter Property="Cursor" Value="Hand" />
   </Style>

@@ -2,6 +2,16 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="CalenderFramer.Desktop.App"
              RequestedThemeVariant="Dark">
+  <Application.Resources>
+    <!-- OS システムアクセントカラー（環境依存の緑等）の漏出を遮断し Sky Blue (#38BDF8) へ統一 -->
+    <Color x:Key="SystemAccentColor">#38BDF8</Color>
+    <Color x:Key="SystemAccentColorLight1">#7DD3FC</Color>
+    <Color x:Key="SystemAccentColorLight2">#BAE6FD</Color>
+    <Color x:Key="SystemAccentColorLight3">#E0F2FE</Color>
+    <Color x:Key="SystemAccentColorDark1">#0EA5E9</Color>
+    <Color x:Key="SystemAccentColorDark2">#0284C7</Color>
+    <Color x:Key="SystemAccentColorDark3">#0369A1</Color>
+  </Application.Resources>
   <Application.Styles>
     <FluentTheme />
     <StyleInclude Source="avares://CalenderFramer.Desktop/Styles/DarkStudioTheme.axaml" />

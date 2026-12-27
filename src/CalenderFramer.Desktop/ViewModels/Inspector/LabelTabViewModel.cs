@@ -8,8 +8,9 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace CalenderFramer.Desktop.ViewModels.Inspector;
 
-public sealed partial class LabelTabViewModel : ObservableObject
+public sealed partial class LabelTabViewModel : ObservableObject, IDisposable
 {
+    private IDisposable? _subscription;
     private static readonly string[] WeekdayHeaders = ["日", "月", "火", "水", "木", "金", "土"];
 
     private readonly CalendarStore _store;
@@ -204,7 +205,7 @@ public sealed partial class LabelTabViewModel : ObservableObject
             (l, hex) => l.WeekdayColor = hex);
 
         RefreshFromState(store.State);
-        store.Subscribe((state, scope) =>
+        _subscription = store.Subscribe((state, scope) =>
         {
             if (IsAnyLiveEchoSuppressed() && scope == StateChangeScope.PreviewOnly)
             {
@@ -216,6 +217,12 @@ public sealed partial class LabelTabViewModel : ObservableObject
                 Avalonia.Threading.Dispatcher.UIThread.Post(() => RefreshFromState(state));
             }
         });
+    }
+
+    public void Dispose()
+    {
+        _subscription?.Dispose();
+        _subscription = null;
     }
 
     partial void OnIsShowYearInHeaderChanged(bool value)

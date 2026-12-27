@@ -79,6 +79,10 @@ public partial class SheetListView : UserControl
                 card.SheetIndex.ToString(CultureInfo.InvariantCulture)));
             await DragDrop.DoDragDropAsync(e, transfer, DragDropEffects.Move);
         }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.TraceWarning($"Sheet card drag failed: {ex.Message}");
+        }
         finally
         {
             cardBorder.Classes.Remove("dragging");
@@ -191,20 +195,17 @@ public partial class SheetListView : UserControl
 
         if (e.DataTransfer.Contains(DataFormat.File))
         {
-            var paths = new List<string>();
-            foreach (var item in e.DataTransfer.Items)
-            {
-                var file = item.TryGetRaw(DataFormat.File) as Avalonia.Platform.Storage.IStorageItem;
-                var local = file?.Path?.LocalPath;
-                if (!string.IsNullOrWhiteSpace(local))
-                {
-                    paths.Add(local);
-                }
-            }
-
+            var paths = DragDropPathHelper.ExtractLocalFilePaths(e.DataTransfer);
             if (paths.Count > 0)
             {
-                await vm.HandleFilesDropAsync(card, paths);
+                try
+                {
+                    await vm.HandleFilesDropAsync(card, paths);
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Trace.TraceWarning($"Sheet card file drop failed: {ex.Message}");
+                }
             }
 
             e.Handled = true;

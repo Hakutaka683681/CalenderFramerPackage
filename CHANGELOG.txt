@@ -1,6 +1,37 @@
 CalenderFramer Desktop CHANGELOG
 ================================
 
+v1.0 (2026-12-27)
+-----------------
+【リファクタリング専用枠（機能追加なし）・安定版リリース】
+- 配布パッケージ構造の整理（案 A: Single-File 統合）:
+  - PublishSingleFile / IncludeNativeLibrariesForSelfExtract / EnableCompressionInSingleFile を適用し、
+    Release 発行時の不要な .pdb を除外。
+  - 解凍直下を CalenderFramer.Desktop.exe / README.txt / CHANGELOG.txt / Assets\ / licenses\ の
+    5 項目のみに整理（従来の .dll 217 個散乱を解消）。
+- 実機 UI レイアウト・テーマ完全一致の修正:
+  - ToolbarView / StageView 上部バーを WrapPanel 構成へ改修し、1280×820 初期サイズおよび
+    1024×640 狭幅時の要素重なり・見切れを解消。
+  - StageView 下部フッターに省略表示と間隔を追加。
+  - App.axaml / DarkStudioTheme.axaml で FluentTheme 既定の OS アクセントカラー漏出を遮断し、
+    CheckBox / RadioButton / Slider を Sky Blue (#38BDF8) 系に統一。
+  - ProjectModalViewModel が AutoSaveCoordinator.StatusChanged を購読し、自動保存完了日時をライブ更新。
+  - ProjectModalView の標準テンプレート余白とカラー/スウォッチ枠線の視認性を微調整。
+- スレッド安全性・データ保全・例外安全・ライフサイクルの強化:
+  - AutoSaveCoordinator に UI スレッドディスパッチャと終了時 FlushPendingSaveAsync() を導入し、
+    バックグラウンド自動保存/復元時の状態競合および終了直前編集の損失リスクを解消。
+  - IImageLoader.TryEncodePreviewPngBytes(photoId) を追加し、SkiaImageLoader._previewLock で
+    キャッシュ読み取り/エンコード/EvictCache/Dispose を完全排他化。
+  - LocalFileProjectRepository の具象 SkiaImageLoader 依存を抽象 IImageLoader へ解消。
+  - CalendarStageControl の SKImageFilter.CreateDropShadowOnly を using で確実に解放。
+  - async void / fire-and-forget 箇所に例外捕捉と Trace 診断ログを追加。
+  - DragDropPathHelper (TryGetLocalPath 統一) および ThumbnailCacheService (IDisposable) を新設し重複排除。
+  - 全 9 購読 ViewModel に IDisposable を実装し、MainWindowViewModel.Dispose() で一括解除。
+  - 未使用の SkiaTextMeasurer DI 登録を整理。
+- 保守性向上（振る舞い不変）:
+  - CalendarStore (1,087 行) を partial クラス 3 ファイル (Core / Settings / Photos) へ分割。
+  - LocalFileProjectRepository の原子的ファイル操作を AtomicFileHelper へ抽出。
+
 v0.9 (2026-12-27)
 -----------------
 - HTML v2.0 内蔵セルフテスト全 14 セクション（692 件相当）を xUnit 回帰テストへ完全移植 (E-1):

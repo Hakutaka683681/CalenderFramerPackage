@@ -9,8 +9,9 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace CalenderFramer.Desktop.ViewModels.Inspector;
 
-public sealed partial class PhotoTabViewModel : ObservableObject
+public sealed partial class PhotoTabViewModel : ObservableObject, IDisposable
 {
+    private IDisposable? _subscription;
     private static readonly IBrush OkBg = new SolidColorBrush(Color.Parse("#2922C55E"));
     private static readonly IBrush OkBorder = new SolidColorBrush(Color.Parse("#5922C55E"));
     private static readonly IBrush OkFg = new SolidColorBrush(Color.Parse("#86EFAC"));
@@ -133,7 +134,7 @@ public sealed partial class PhotoTabViewModel : ObservableObject
         _addPhotosAction = addPhotosAction;
 
         RefreshFromState(store.State);
-        store.Subscribe((state, scope) =>
+        _subscription = store.Subscribe((state, scope) =>
         {
             if (_suppressLiveEcho && scope == StateChangeScope.PhotoTransformLive)
             {
@@ -145,6 +146,12 @@ public sealed partial class PhotoTabViewModel : ObservableObject
                 Avalonia.Threading.Dispatcher.UIThread.Post(() => RefreshFromState(state));
             }
         });
+    }
+
+    public void Dispose()
+    {
+        _subscription?.Dispose();
+        _subscription = null;
     }
 
     partial void OnBrightnessValueChanged(double value)

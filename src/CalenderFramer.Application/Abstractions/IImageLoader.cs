@@ -16,5 +16,10 @@ public interface IImageLoader
 
     byte[]? GetThumbnailPngBytes(string photoId);
 
+    /// <summary>
+    /// スレッドセーフにプレビュー画像を PNG バイト列へエンコードして返す（キャッシュ未保持時は null）。
+    /// </summary>
+    byte[]? TryEncodePreviewPngBytes(string photoId);
+
     void EvictCache(string photoId);
 }

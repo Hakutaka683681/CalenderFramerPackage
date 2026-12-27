@@ -41,9 +41,12 @@ public class SkiaImageLoaderTests
             webpMeta.NaturalWidth.Should().Be(500);
             webpMeta.NaturalHeight.Should().Be(400);
 
+            loader.TryEncodePreviewPngBytes(jpgMeta.Id).Should().NotBeNullOrEmpty();
+
             loader.EvictCache(jpgMeta.Id);
             loader.TryGetPreviewBitmap(jpgMeta.Id).Should().BeNull();
             loader.GetThumbnailPngBytes(jpgMeta.Id).Should().BeNull();
+            loader.TryEncodePreviewPngBytes(jpgMeta.Id).Should().BeNull();
         }
         finally
         {

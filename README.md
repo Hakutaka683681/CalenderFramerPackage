@@ -7,7 +7,7 @@ HTML 単一ファイル版 `CalenderFramer v2.0` を **C# (.NET 8 LTS / Avalonia
 - **単一描画パイプライン**: ライブプレビュー（`SKCanvas`）と JPG / PNG / PDF 出力を `SkiaSharp` ベースで統一。
 - **日本語フォント同梱（OFL 1.1）**: 静的 `.ttf` フォント 5 スタイル・14 ファイルをパッケージ同梱し、PC 環境差異ゼロ・PDF 文字欠落ゼロを保証。
 - **HTML `v2.0` 機能・設定 JSON 双方向互換**: 12 用紙サイズ（塗りたし `+3mm` 対応）、3 方式（1ヶ月×12 / 2ヶ月×6 / 3ヶ月×4）、4 方向配置×フチ有無、1〜4 枠コラージュ、キャプション、日本の祝日自動判定、任意開始月（年またぎ自動繰上げ）、表紙 3 スタイル、設定 JSON（`schemaVersion: 2`）の双方向互換を引き継ぎ。
-- **配布形態**: リリース用 `win-x64` ポータブル ZIP にプレーンテキスト版 `README.txt`・`CHANGELOG.txt`・`Assets/Fonts/`・`licenses/` を同梱します。
+- **配布形態**: リリース用 `win-x64` Single-File ポータブル ZIP（解凍直下に実行ファイル・`README.txt`・`CHANGELOG.txt`・`Assets/Fonts/`・`licenses/` のみを配置し、`.dll` 散乱を解消）。
 
 ## 技術スタック
 
@@ -66,5 +66,5 @@ dotnet publish src/CalenderFramer.Desktop/CalenderFramer.Desktop.csproj -c Relea
 | `v0.3` | `CalendarStore`、`HistoryManager`、`AutoAssignService`、設定 JSON `v2` 双方向互換シリアライザ |
 | `v0.4`〜`v0.8` | Skia 統合描画・ダークテーマ 3 ペイン UI・4 タブインスペクタ・EXIF・PDF/JPG/PNG/ZIP 出力・永続化・テンプレート管理（GitHub Releases Pre-release 公開） |
 | `v0.9` | HTML `v2.0` 全 14 セクションパリティ回帰網・リソースリーク修正・実 PDF 目視/ラスタ検証・`win-x64` 試験パッケージ確認（機能引き継ぎ完了） |
-| `v1.0` | リファクタリング専用枠（機能追加なし・安定版リリース） |
+| `v1.0` | リファクタリング専用枠（機能追加なし・UI 折返し/テーマ統一・スレッド安全自動保存・Single-File 化・安定版リリース） |
 | `v1.1`〜 | パッケージ版独自機能（次回起動完全復元、粒度別リセット ほか） |

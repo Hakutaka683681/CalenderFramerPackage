@@ -23,6 +23,7 @@ public sealed class SkiaImageLoader : IImageLoader, IDisposable
     };
 
     private readonly IExifReader? _exifReader;
+    private readonly object _previewLock = new();
     private readonly ConcurrentDictionary<string, SKBitmap> _previewBitmaps = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<string, byte[]> _thumbnailPngBytes = new(StringComparer.Ordinal);
     private bool _disposed;
@@ -99,13 +100,22 @@ public sealed class SkiaImageLoader : IImageLoader, IDisposable
                 throw;
             }
 
-            if (_previewBitmaps.TryRemove(id, out var oldPreview))
+            lock (_previewLock)
             {
-                oldPreview.Dispose();
-            }
+                if (_disposed)
+                {
+                    preview.Dispose();
+                    throw new ObjectDisposedException(nameof(SkiaImageLoader));
+                }
 
-            _previewBitmaps[id] = preview;
-            _thumbnailPngBytes[id] = thumbPng;
+                if (_previewBitmaps.TryRemove(id, out var oldPreview))
+                {
+                    oldPreview.Dispose();
+                }
+
+                _previewBitmaps[id] = preview;
+                _thumbnailPngBytes[id] = thumbPng;
+            }
 
             return new PhotoAssetMeta(
                 Id: id,
@@ -147,13 +157,22 @@ public sealed class SkiaImageLoader : IImageLoader, IDisposable
             throw;
         }
 
-        if (_previewBitmaps.TryRemove(id, out var oldPreview))
+        lock (_previewLock)
         {
-            oldPreview.Dispose();
-        }
+            if (_disposed)
+            {
+                preview.Dispose();
+                throw new ObjectDisposedException(nameof(SkiaImageLoader));
+            }
 
-        _previewBitmaps[id] = preview;
-        _thumbnailPngBytes[id] = thumbPng;
+            if (_previewBitmaps.TryRemove(id, out var oldPreview))
+            {
+                oldPreview.Dispose();
+            }
+
+            _previewBitmaps[id] = preview;
+            _thumbnailPngBytes[id] = thumbPng;
+        }
 
         return new PhotoAssetMeta(
             Id: id,
@@ -199,6 +218,26 @@ public sealed class SkiaImageLoader : IImageLoader, IDisposable
         return _thumbnailPngBytes.TryGetValue(photoId, out var bytes) ? bytes : null;
     }
 
+    public byte[]? TryEncodePreviewPngBytes(string photoId)
+    {
+        if (string.IsNullOrEmpty(photoId))
+        {
+            return null;
+        }
+
+        lock (_previewLock)
+        {
+            if (_disposed || !_previewBitmaps.TryGetValue(photoId, out var preview))
+            {
+                return null;
+            }
+
+            using var img = SKImage.FromBitmap(preview);
+            using var encoded = img.Encode(SKEncodedImageFormat.Png, 100);
+            return encoded?.ToArray();
+        }
+    }
+
     public void EvictCache(string photoId)
     {
         if (string.IsNullOrEmpty(photoId))
@@ -206,29 +245,35 @@ public sealed class SkiaImageLoader : IImageLoader, IDisposable
             return;
         }
 
-        if (_previewBitmaps.TryRemove(photoId, out var bitmap))
+        lock (_previewLock)
         {
-            bitmap.Dispose();
-        }
+            if (_previewBitmaps.TryRemove(photoId, out var bitmap))
+            {
+                bitmap.Dispose();
+            }
 
-        _thumbnailPngBytes.TryRemove(photoId, out _);
+            _thumbnailPngBytes.TryRemove(photoId, out _);
+        }
     }
 
     public void Dispose()
     {
-        if (_disposed)
+        lock (_previewLock)
         {
-            return;
-        }
+            if (_disposed)
+            {
+                return;
+            }
 
-        _disposed = true;
-        foreach (var bitmap in _previewBitmaps.Values)
-        {
-            bitmap.Dispose();
-        }
+            _disposed = true;
+            foreach (var bitmap in _previewBitmaps.Values)
+            {
+                bitmap.Dispose();
+            }
 
-        _previewBitmaps.Clear();
-        _thumbnailPngBytes.Clear();
+            _previewBitmaps.Clear();
+            _thumbnailPngBytes.Clear();
+        }
     }
 
     private static ExifDateInfo? ReadExifDateFromFile(string filePath, IExifReader exifReader)

@@ -1,21 +1,20 @@
 using System.Collections.ObjectModel;
-using Avalonia.Media.Imaging;
 using CalenderFramer.Application.State;
 using CalenderFramer.Core.Models;
 using CalenderFramer.Desktop.Services;
-using CalenderFramer.Infrastructure.Imaging;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
 namespace CalenderFramer.Desktop.ViewModels;
 
-public sealed partial class PhotoPoolViewModel : ObservableObject
+public sealed partial class PhotoPoolViewModel : ObservableObject, IDisposable
 {
     private readonly CalendarStore _store;
-    private readonly SkiaImageLoader _imageLoader;
+    private readonly ThumbnailCacheService _thumbnailCache;
     private readonly ToastNotificationService _toast;
     private readonly Func<Task> _addPhotosAction;
-    private readonly Dictionary<string, Bitmap> _thumbnailBitmaps = new(StringComparer.Ordinal);
+    private readonly IDisposable _subscription;
+    private bool _disposed;
 
     [ObservableProperty]
     private string _headerTitle = "写真プール (0枚)";
@@ -24,17 +23,17 @@ public sealed partial class PhotoPoolViewModel : ObservableObject
 
     public PhotoPoolViewModel(
         CalendarStore store,
-        SkiaImageLoader imageLoader,
+        ThumbnailCacheService thumbnailCache,
         ToastNotificationService toast,
         Func<Task> addPhotosAction)
     {
         _store = store;
-        _imageLoader = imageLoader;
+        _thumbnailCache = thumbnailCache;
         _toast = toast;
         _addPhotosAction = addPhotosAction;
 
         RefreshFromState(store.State);
-        store.Subscribe((state, scope) =>
+        _subscription = store.Subscribe((state, scope) =>
         {
             if (scope == StateChangeScope.All)
             {
@@ -89,34 +88,23 @@ public sealed partial class PhotoPoolViewModel : ObservableObject
                 name: asset.Name,
                 dimensionsText: $"{asset.NaturalWidth} × {asset.NaturalHeight} px",
                 exifBadgeText: exifText,
-                thumbnail: GetOrLoadThumbnail(capturedId),
+                thumbnail: _thumbnailCache.GetOrLoad(capturedId),
                 assignAction: () => AssignToCurrentTarget(capturedId),
                 deleteAction: () => _store.RemovePhotoAsset(capturedId)));
         }
 
-        PruneEvictedThumbnails(state);
+        _thumbnailCache.PruneEvicted(state);
     }
 
-    private void PruneEvictedThumbnails(CalendarState state)
+    public void Dispose()
     {
-        List<string>? toRemove = null;
-        foreach (var (id, bmp) in _thumbnailBitmaps)
+        if (_disposed)
         {
-            if (!state.PhotoAssets.ContainsKey(id) && _imageLoader.GetThumbnailPngBytes(id) is null)
-            {
-                bmp.Dispose();
-                toRemove ??= [];
-                toRemove.Add(id);
-            }
+            return;
         }
 
-        if (toRemove is not null)
-        {
-            foreach (var id in toRemove)
-            {
-                _thumbnailBitmaps.Remove(id);
-            }
-        }
+        _disposed = true;
+        _subscription.Dispose();
     }
 
     private void AssignToCurrentTarget(string photoId)
@@ -132,24 +120,5 @@ public sealed partial class PhotoPoolViewModel : ObservableObject
             _store.AssignPhotoToSheet(_store.State.SelectedSheetIndex, photoId, slotIdx);
             _toast.Show($"シート #{_store.State.SelectedSheetIndex + 1}{(slotIdx > 0 ? $" 枠{slotIdx + 1}" : string.Empty)} に配置しました");
         }
-    }
-
-    private Bitmap? GetOrLoadThumbnail(string photoId)
-    {
-        if (_thumbnailBitmaps.TryGetValue(photoId, out var existing))
-        {
-            return existing;
-        }
-
-        var bytes = _imageLoader.GetThumbnailPngBytes(photoId);
-        if (bytes is null || bytes.Length == 0)
-        {
-            return null;
-        }
-
-        using var ms = new MemoryStream(bytes);
-        var bmp = new Bitmap(ms);
-        _thumbnailBitmaps[photoId] = bmp;
-        return bmp;
     }
 }

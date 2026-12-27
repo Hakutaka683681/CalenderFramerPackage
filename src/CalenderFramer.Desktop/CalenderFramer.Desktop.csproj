@@ -5,7 +5,13 @@
     <AssemblyName>CalenderFramer.Desktop</AssemblyName>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <ApplicationTitle>CalenderFramer Desktop</ApplicationTitle>
-    <Version>0.9.0</Version>
+    <Version>1.0.0</Version>
+    <!-- 案 A: Single-File パッケージ化設定（dotnet publish 時に適用・Assets/Fonts と licenses は外出し保持） -->
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <DebugSymbols Condition="'$(Configuration)' == 'Release'">false</DebugSymbols>
   </PropertyGroup>
 
   <ItemGroup>
@@ -27,8 +33,16 @@
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\..\Assets\Fonts\*.ttf" Link="Assets\Fonts\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="..\..\Assets\Licenses\*" Link="licenses\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\Assets\Fonts\*.ttf"
+          Link="Assets\Fonts\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true" />
+    <None Include="..\..\Assets\Licenses\*"
+          Link="licenses\%(Filename)%(Extension)"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true" />
   </ItemGroup>
 
   <Target Name="PrepareReleaseTextFiles" AfterTargets="Publish">
@@ -63,5 +77,9 @@
     </ItemGroup>
     <WriteLinesToFile File="$(ReleaseReadmePath)" Lines="@(_ReleaseReadmeLines)" Overwrite="true" Encoding="UTF-8" />
     <Copy SourceFiles="$(SourceChangelogPath)" DestinationFiles="$(ReleaseChangelogPath)" SkipUnchangedFiles="true" Condition="Exists('$(SourceChangelogPath)')" />
+    <ItemGroup>
+      <_ReleasePdbFiles Include="$(PublishDir)*.pdb" />
+    </ItemGroup>
+    <Delete Files="@(_ReleasePdbFiles)" />
   </Target>
 </Project>

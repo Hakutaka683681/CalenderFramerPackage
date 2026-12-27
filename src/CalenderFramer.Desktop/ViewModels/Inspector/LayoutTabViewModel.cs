@@ -8,9 +8,10 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace CalenderFramer.Desktop.ViewModels.Inspector;
 
-public sealed partial class LayoutTabViewModel : ObservableObject
+public sealed partial class LayoutTabViewModel : ObservableObject, IDisposable
 {
     private readonly CalendarStore _store;
+    private IDisposable? _subscription;
     private readonly ToastNotificationService _toast;
     private bool _syncing;
     private bool _suppressLiveEcho;
@@ -189,7 +190,7 @@ public sealed partial class LayoutTabViewModel : ObservableObject
             });
 
         RefreshFromState(store.State);
-        store.Subscribe((state, scope) =>
+        _subscription = store.Subscribe((state, scope) =>
         {
             if (IsAnyLiveEchoSuppressed() && scope == StateChangeScope.PreviewOnly)
             {
@@ -201,6 +202,12 @@ public sealed partial class LayoutTabViewModel : ObservableObject
                 Avalonia.Threading.Dispatcher.UIThread.Post(() => RefreshFromState(state));
             }
         });
+    }
+
+    public void Dispose()
+    {
+        _subscription?.Dispose();
+        _subscription = null;
     }
 
     partial void OnIsBorderedChanged(bool value)

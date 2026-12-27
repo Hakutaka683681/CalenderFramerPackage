@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -7,8 +8,6 @@ using CalenderFramer.Core.Constants;
 using CalenderFramer.Core.Layout;
 using CalenderFramer.Core.Models;
 using CalenderFramer.Core.Serialization;
-using CalenderFramer.Infrastructure.Imaging;
-using SkiaSharp;
 
 namespace CalenderFramer.Infrastructure.Persistence;
 
@@ -19,14 +18,14 @@ namespace CalenderFramer.Infrastructure.Persistence;
 public sealed class LocalFileProjectRepository : IProjectRepository, IDisposable
 {
     private readonly AppDataPaths _paths;
-    private readonly SkiaImageLoader? _imageLoader;
+    private readonly IImageLoader? _imageLoader;
     private readonly SemaphoreSlim _gate = new(1, 1);
     private bool _disposed;
 
     public bool IsPortableMode => _paths.IsPortableMode;
     public string StorageRootPath => _paths.StorageRootPath;
 
-    public LocalFileProjectRepository(AppDataPaths paths, SkiaImageLoader? imageLoader = null)
+    public LocalFileProjectRepository(AppDataPaths paths, IImageLoader? imageLoader = null)
     {
         _paths = paths;
         _imageLoader = imageLoader;
@@ -595,32 +594,19 @@ public sealed class LocalFileProjectRepository : IProjectRepository, IDisposable
 
         if (_imageLoader is not null)
         {
-            var preview = _imageLoader.TryGetPreviewBitmap(asset.Id);
-            if (preview is not null)
+            var pngBytes = _imageLoader.TryEncodePreviewPngBytes(asset.Id);
+            if (pngBytes is { Length: > 0 })
             {
                 var fileName = $"{hash}.png";
                 var destPath = Path.Combine(_paths.DraftPhotosDir, fileName);
-                var tmpPath = $"{destPath}.{Guid.NewGuid():N}.tmp";
                 try
                 {
-                    using var img = SKImage.FromBitmap(preview);
-                    using var encoded = img.Encode(SKEncodedImageFormat.Png, 100);
-                    if (encoded is null)
-                    {
-                        return null;
-                    }
-
-                    using (var fs = new FileStream(tmpPath, FileMode.Create, FileAccess.Write, FileShare.None))
-                    {
-                        encoded.SaveTo(fs);
-                    }
-
-                    File.Move(tmpPath, destPath, overwrite: true);
+                    WriteBytesAtomically(destPath, pngBytes);
                     return fileName;
                 }
-                catch
+                catch (Exception ex)
                 {
-                    TryDeleteFile(tmpPath);
+                    Trace.TraceWarning($"Failed to cache preview PNG for asset '{asset.Id}': {ex.Message}");
                     return null;
                 }
             }
@@ -819,48 +805,15 @@ public sealed class LocalFileProjectRepository : IProjectRepository, IDisposable
             RotationDeg = elem.TryGetProperty("rotationDeg", out var rP) && rP.TryGetInt32(out var rv) ? rv : 0
         }.Normalize();
 
-    private static void WriteTextAtomically(string targetPath, string content)
-    {
-        var tmpPath = $"{targetPath}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            File.WriteAllText(tmpPath, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
-            File.Move(tmpPath, targetPath, overwrite: true);
-        }
-        catch
-        {
-            TryDeleteFile(tmpPath);
-            throw;
-        }
-    }
+    private static void WriteTextAtomically(string targetPath, string content) =>
+        AtomicFileHelper.WriteTextAtomically(targetPath, content);
 
-    private static void CopyFileAtomically(string sourcePath, string targetPath)
-    {
-        var tmpPath = $"{targetPath}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            File.Copy(sourcePath, tmpPath, overwrite: true);
-            File.Move(tmpPath, targetPath, overwrite: true);
-        }
-        catch
-        {
-            TryDeleteFile(tmpPath);
-            throw;
-        }
-    }
+    private static void WriteBytesAtomically(string targetPath, byte[] bytes) =>
+        AtomicFileHelper.WriteBytesAtomically(targetPath, bytes);
 
-    private static void TryDeleteFile(string path)
-    {
-        try
-        {
-            if (File.Exists(path))
-            {
-                File.Delete(path);
-            }
-        }
-        catch
-        {
-            // 後始末失敗は無視
-        }
-    }
+    private static void CopyFileAtomically(string sourcePath, string targetPath) =>
+        AtomicFileHelper.CopyFileAtomically(sourcePath, targetPath);
+
+    private static void TryDeleteFile(string path) =>
+        AtomicFileHelper.TryDeleteFile(path);
 }

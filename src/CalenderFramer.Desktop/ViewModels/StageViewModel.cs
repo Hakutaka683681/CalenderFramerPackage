@@ -11,8 +11,9 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace CalenderFramer.Desktop.ViewModels;
 
-public sealed partial class StageViewModel : ObservableObject
+public sealed partial class StageViewModel : ObservableObject, IDisposable
 {
+    private IDisposable? _subscription;
     private static readonly IBrush NeutralBg = new SolidColorBrush(Color.Parse("#273449"));
     private static readonly IBrush NeutralBorder = new SolidColorBrush(Color.Parse("#334155"));
     private static readonly IBrush NeutralFg = new SolidColorBrush(Color.Parse("#CBD5E1"));
@@ -95,16 +96,26 @@ public sealed partial class StageViewModel : ObservableObject
         _toast = toast;
 
         SyncAutoSaveStatus();
-        autoSave.StatusChanged += () => Avalonia.Threading.Dispatcher.UIThread.Post(SyncAutoSaveStatus);
+        autoSave.StatusChanged += OnAutoSaveStatusChanged;
 
         RefreshFromState(store.State);
-        store.Subscribe((state, scope) =>
+        _subscription = store.Subscribe((state, scope) =>
         {
             if (scope is StateChangeScope.All or StateChangeScope.PreviewOnly or StateChangeScope.PhotoTransformLive)
             {
                 Avalonia.Threading.Dispatcher.UIThread.Post(() => RefreshFromState(state));
             }
         });
+    }
+
+    private void OnAutoSaveStatusChanged() =>
+        Avalonia.Threading.Dispatcher.UIThread.Post(SyncAutoSaveStatus);
+
+    public void Dispose()
+    {
+        _subscription?.Dispose();
+        _subscription = null;
+        _autoSave.StatusChanged -= OnAutoSaveStatusChanged;
     }
 
     [RelayCommand]

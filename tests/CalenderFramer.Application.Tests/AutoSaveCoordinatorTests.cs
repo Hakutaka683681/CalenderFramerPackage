@@ -70,6 +70,8 @@ public sealed class AutoSaveCoordinatorTests
 
         public byte[]? GetThumbnailPngBytes(string photoId) => null;
 
+        public byte[]? TryEncodePreviewPngBytes(string photoId) => null;
+
         public void EvictCache(string photoId)
         {
         }
@@ -132,6 +134,37 @@ public sealed class AutoSaveCoordinatorTests
                 File.Delete(existingTempFile);
             }
         }
+    }
+
+    [Fact]
+    public async Task FlushPendingSaveAsync_ImmediatelyPersistsDebouncedChanges_AndUsesUiDispatcher()
+    {
+        using var store = new CalendarStore();
+        var repo = new FakeProjectRepository();
+        var loader = new FakeImageLoader();
+        var uiDispatchCount = 0;
+
+        using var coord = new AutoSaveCoordinator(
+            store,
+            repo,
+            loader,
+            debounceMs: 5000,
+            dispatchToUi: action =>
+            {
+                uiDispatchCount++;
+                action();
+                return Task.CompletedTask;
+            });
+
+        await coord.InitializeAsync();
+        store.SetYear(2030);
+        coord.HasPendingSave.Should().BeTrue();
+        repo.SaveCount.Should().Be(0);
+
+        await coord.FlushPendingSaveAsync();
+        coord.HasPendingSave.Should().BeFalse();
+        repo.SaveCount.Should().Be(1);
+        uiDispatchCount.Should().BeGreaterThan(0);
     }
 
     [Fact]

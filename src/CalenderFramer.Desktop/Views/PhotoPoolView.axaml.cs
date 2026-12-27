@@ -80,6 +80,10 @@ public partial class PhotoPoolView : UserControl
             transfer.Add(DataTransferItem.Create(CalenderDragFormats.PhotoId, photoId));
             await DragDrop.DoDragDropAsync(e, transfer, DragDropEffects.Copy);
         }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.TraceWarning($"Photo pool drag failed: {ex.Message}");
+        }
         finally
         {
             _dragInProgress = false;
@@ -112,17 +116,7 @@ public partial class PhotoPoolView : UserControl
             return;
         }
 
-        var paths = new List<string>();
-        foreach (var item in e.DataTransfer.Items)
-        {
-            var file = item.TryGetRaw(DataFormat.File) as Avalonia.Platform.Storage.IStorageItem;
-            var local = file?.Path?.LocalPath;
-            if (!string.IsNullOrWhiteSpace(local))
-            {
-                paths.Add(local);
-            }
-        }
-
+        var paths = DragDropPathHelper.ExtractLocalFilePaths(e.DataTransfer);
         if (paths.Count > 0)
         {
             FilesDropped?.Invoke(this, paths);

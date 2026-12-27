@@ -3,7 +3,7 @@ namespace CalenderFramer.Core.Constants;
 public static class AppConstants
 {
     public const string AppName = "CalenderFramer";
-    public const string AppVersion = "0.9";
+    public const string AppVersion = "1.0";
     public const string CompatibleHtmlAppVersion = "2.0";
     public const int ProjectSchemaVersion = 2;
     public const int MaxCollageSlots = 4;
