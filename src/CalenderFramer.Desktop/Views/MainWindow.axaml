@@ -90,6 +90,16 @@
       </Grid>
     </DockPanel>
 
+    <!-- 保存・テンプレート管理モーダルバックドロップ -->
+    <Border x:Name="ProjectModalBackdrop"
+            Background="#B8020617"
+            Padding="20"
+            IsVisible="{Binding ProjectModal.IsOpen}"
+            PointerPressed="OnProjectBackdropPointerPressed">
+      <modalViews:ProjectModalView x:Name="ProjectModalPane"
+                                   DataContext="{Binding ProjectModal}" />
+    </Border>
+
     <!-- 書き出しモーダルバックドロップ -->
     <Border x:Name="ExportModalBackdrop"
             Background="#B8020617"

@@ -1,6 +1,7 @@
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using CalenderFramer.Application.Abstractions;
+using CalenderFramer.Application.Services;
 using CalenderFramer.Application.State;
 using CalenderFramer.Core.Layout;
 using CalenderFramer.Desktop.Services;
@@ -9,6 +10,7 @@ using CalenderFramer.Desktop.Views;
 using CalenderFramer.Infrastructure.Export;
 using CalenderFramer.Infrastructure.Fonts;
 using CalenderFramer.Infrastructure.Imaging;
+using CalenderFramer.Infrastructure.Persistence;
 using CalenderFramer.Infrastructure.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -36,6 +38,12 @@ public partial class App : Avalonia.Application
         services.AddSingleton<RasterExporter>();
         services.AddSingleton<VectorPdfExporter>();
         services.AddSingleton<IExportService, ExportCoordinator>();
+        services.AddSingleton<AppDataPaths>(_ => new AppDataPaths());
+        services.AddSingleton<LocalFileProjectRepository>(sp =>
+            new LocalFileProjectRepository(
+                sp.GetRequiredService<AppDataPaths>(),
+                sp.GetRequiredService<SkiaImageLoader>()));
+        services.AddSingleton<IProjectRepository>(sp => sp.GetRequiredService<LocalFileProjectRepository>());
         services.AddSingleton<CalendarStore>(sp =>
         {
             var imageLoader = sp.GetRequiredService<SkiaImageLoader>();
@@ -43,6 +51,11 @@ public partial class App : Avalonia.Application
             store.OnAssetDisposed = asset => imageLoader.EvictCache(asset.Id);
             return store;
         });
+        services.AddSingleton<AutoSaveCoordinator>(sp =>
+            new AutoSaveCoordinator(
+                sp.GetRequiredService<CalendarStore>(),
+                sp.GetRequiredService<IProjectRepository>(),
+                sp.GetRequiredService<IImageLoader>()));
         services.AddSingleton<ToastNotificationService>();
         services.AddSingleton<AvaloniaDialogService>();
         services.AddSingleton<IDialogService>(sp => sp.GetRequiredService<AvaloniaDialogService>());

@@ -46,6 +46,23 @@ public partial class MainWindow : Window
                 await _viewModel.LoadAndAddFilesAsync(paths);
             }
         };
+
+        Opened += async (_, _) =>
+        {
+            if (_viewModel is not null)
+            {
+                await _viewModel.InitializePersistenceAsync();
+            }
+        };
+    }
+
+    private void OnProjectBackdropPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (ReferenceEquals(e.Source, ProjectModalBackdrop) && _viewModel is not null)
+        {
+            _viewModel.ProjectModal.Close();
+            e.Handled = true;
+        }
     }
 
     private void OnExportBackdropPointerPressed(object? sender, PointerPressedEventArgs e)

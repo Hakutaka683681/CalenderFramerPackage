@@ -1,4 +1,6 @@
 using Avalonia.Media;
+using CalenderFramer.Application.Abstractions;
+using CalenderFramer.Application.Services;
 using CalenderFramer.Application.State;
 using CalenderFramer.Core.Calendar;
 using CalenderFramer.Core.Layout;
@@ -27,7 +29,12 @@ public sealed partial class StageViewModel : ObservableObject
     private static readonly IBrush DangerBorder = new SolidColorBrush(Color.Parse("#66EF4444"));
     private static readonly IBrush DangerFg = new SolidColorBrush(Color.Parse("#FCA5A5"));
 
+    private static readonly IBrush StatusNeutralFg = new SolidColorBrush(Color.Parse("#94A3B8"));
+    private static readonly IBrush StatusSavingFg = new SolidColorBrush(Color.Parse("#7DD3FC"));
+    private static readonly IBrush StatusSavedFg = new SolidColorBrush(Color.Parse("#86EFAC"));
+
     private readonly CalendarStore _store;
+    private readonly AutoSaveCoordinator _autoSave;
     private readonly ToastNotificationService _toast;
 
     [ObservableProperty]
@@ -67,12 +74,28 @@ public sealed partial class StageViewModel : ObservableObject
     private string _autosaveStatusText = "自動保存待機中";
 
     [ObservableProperty]
+    private IBrush _autosaveStatusForeground = StatusNeutralFg;
+
+    [ObservableProperty]
+    private bool _showRestoreBanner;
+
+    [ObservableProperty]
+    private string _restoreBannerText = string.Empty;
+
+    [ObservableProperty]
     private string _footerRightText = "出力予想サイズ (300 dpi): 2480 × 3508 px";
 
-    public StageViewModel(CalendarStore store, ToastNotificationService toast)
+    public StageViewModel(
+        CalendarStore store,
+        AutoSaveCoordinator autoSave,
+        ToastNotificationService toast)
     {
         _store = store;
+        _autoSave = autoSave;
         _toast = toast;
+
+        SyncAutoSaveStatus();
+        autoSave.StatusChanged += () => Avalonia.Threading.Dispatcher.UIThread.Post(SyncAutoSaveStatus);
 
         RefreshFromState(store.State);
         store.Subscribe((state, scope) =>
@@ -127,6 +150,54 @@ public sealed partial class StageViewModel : ObservableObject
     private void ResetPhoto()
     {
         _store.ResetSelectedPhotoTransform();
+    }
+
+    [RelayCommand]
+    private async Task RestoreDraftAsync()
+    {
+        try
+        {
+            var res = await _autoSave.RestorePendingDraftAsync();
+            if (res.SkippedCount > 0)
+            {
+                _toast.Show($"前回の作業を復元しました（写真 {res.RestoredCount} 枚 / {res.SkippedCount} 枚欠落のためスキップ）", "warn");
+            }
+            else
+            {
+                _toast.Show($"前回の作業を復元しました（写真 {res.RestoredCount} 枚）");
+            }
+        }
+        catch (Exception ex)
+        {
+            _toast.Show(string.IsNullOrWhiteSpace(ex.Message) ? "下書きの復元に失敗しました" : ex.Message, "error");
+        }
+    }
+
+    [RelayCommand]
+    private async Task DiscardDraftAsync()
+    {
+        try
+        {
+            await _autoSave.DiscardPendingDraftAsync();
+            _toast.Show("前回の保存データを破棄しました");
+        }
+        catch (Exception ex)
+        {
+            _toast.Show(string.IsNullOrWhiteSpace(ex.Message) ? "下書きの破棄に失敗しました" : ex.Message, "error");
+        }
+    }
+
+    private void SyncAutoSaveStatus()
+    {
+        ShowRestoreBanner = _autoSave.HasPendingDraft;
+        RestoreBannerText = _autoSave.RestoreBannerText;
+        AutosaveStatusText = _autoSave.StatusText;
+        AutosaveStatusForeground = _autoSave.StatusKind switch
+        {
+            AutoSaveStatusKind.Saved => StatusSavedFg,
+            AutoSaveStatusKind.Saving => StatusSavingFg,
+            _ => StatusNeutralFg
+        };
     }
 
     public void HandlePoolPhotoDrop(string photoId, int? hitSlotIndex)

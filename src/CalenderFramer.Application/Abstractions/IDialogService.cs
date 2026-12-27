@@ -7,4 +7,8 @@ public interface IDialogService
     Task<IReadOnlyList<string>> PickPhotoFilesAsync();
 
     Task<string?> PickSaveExportFileAsync(string suggestedFileName, ExportFormat format, bool isZipArchive);
+
+    Task<string?> PickSaveSettingsJsonFileAsync(string suggestedFileName);
+
+    Task<string?> PickOpenSettingsJsonFileAsync();
 }

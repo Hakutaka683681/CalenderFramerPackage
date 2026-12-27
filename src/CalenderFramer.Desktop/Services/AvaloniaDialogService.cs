@@ -76,4 +76,47 @@ public sealed class AvaloniaDialogService : IDialogService
 
         return file?.TryGetLocalPath();
     }
+
+    public async Task<string?> PickSaveSettingsJsonFileAsync(string suggestedFileName)
+    {
+        if (OwnerWindow is null)
+        {
+            return null;
+        }
+
+        var file = await OwnerWindow.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+        {
+            Title = "設定 JSON ファイルの保存先を選択",
+            SuggestedFileName = suggestedFileName,
+            DefaultExtension = "json",
+            ShowOverwritePrompt = true,
+            FileTypeChoices =
+            [
+                new FilePickerFileType("JSON 設定ファイル (*.json)") { Patterns = ["*.json"] }
+            ]
+        });
+
+        return file?.TryGetLocalPath();
+    }
+
+    public async Task<string?> PickOpenSettingsJsonFileAsync()
+    {
+        if (OwnerWindow is null)
+        {
+            return null;
+        }
+
+        var files = await OwnerWindow.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+        {
+            Title = "読み込む設定 JSON ファイルを選択",
+            AllowMultiple = false,
+            FileTypeFilter =
+            [
+                new FilePickerFileType("JSON 設定ファイル (*.json)") { Patterns = ["*.json"] },
+                FilePickerFileTypes.All
+            ]
+        });
+
+        return files.Count > 0 ? files[0].TryGetLocalPath() : null;
+    }
 }

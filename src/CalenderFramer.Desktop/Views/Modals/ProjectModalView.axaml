@@ -1,0 +1,259 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:CalenderFramer.Desktop.ViewModels.Modals"
+             x:Class="CalenderFramer.Desktop.Views.Modals.ProjectModalView"
+             x:DataType="vm:ProjectModalViewModel">
+  <Border MaxWidth="560"
+          Width="560"
+          MaxHeight="760"
+          Background="{StaticResource CfBgPanel}"
+          BorderBrush="{StaticResource CfBorderStrong}"
+          BorderThickness="1"
+          CornerRadius="12"
+          ClipToBounds="True"
+          HorizontalAlignment="Center"
+          VerticalAlignment="Center"
+          BoxShadow="0 24 60 0 #A6000000">
+    <DockPanel LastChildFill="True">
+      <!-- ヘッダ -->
+      <Border DockPanel.Dock="Top"
+              BorderBrush="{StaticResource CfBorderSubtle}"
+              BorderThickness="0,0,0,1"
+              Padding="18,14">
+        <DockPanel LastChildFill="True">
+          <Button DockPanel.Dock="Right"
+                  Classes="cf-icon-btn"
+                  Content="✕"
+                  Command="{Binding CloseModalCommand}"
+                  ToolTip.Tip="閉じる" />
+          <TextBlock Text="保存・復元 / テンプレート管理"
+                     Foreground="{StaticResource CfTextPrimary}"
+                     FontSize="15"
+                     FontWeight="Bold"
+                     VerticalAlignment="Center" />
+        </DockPanel>
+      </Border>
+
+      <!-- フッタ -->
+      <Border DockPanel.Dock="Bottom"
+              Background="#730F172A"
+              BorderBrush="{StaticResource CfBorderSubtle}"
+              BorderThickness="0,1,0,0"
+              Padding="18,12">
+        <Button Classes="cf-btn"
+                Content="閉じる"
+                HorizontalAlignment="Right"
+                Command="{Binding CloseModalCommand}" />
+      </Border>
+
+      <!-- ボディ -->
+      <ScrollViewer HorizontalScrollBarVisibility="Disabled"
+                    VerticalScrollBarVisibility="Auto">
+        <StackPanel Margin="18,16" Spacing="14">
+          <!-- 1. ローカル下書き自動保存 -->
+          <Border Classes="cf-inspector-section">
+            <StackPanel>
+              <Border Background="#8C1E293B"
+                      BorderBrush="{StaticResource CfBorderSubtle}"
+                      BorderThickness="0,0,0,1"
+                      Padding="10,8">
+                <TextBlock Text="1. 下書き自動保存（ローカルストレージ）"
+                           Foreground="{StaticResource CfTextSecondary}"
+                           FontSize="12"
+                           FontWeight="Bold" />
+              </Border>
+              <StackPanel Margin="10" Spacing="10">
+                <TextBlock Classes="cf-field-hint" Text="{Binding DraftStatusHintText}" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                  <Button Grid.Column="0"
+                          Classes="cf-btn cf-btn-primary"
+                          Content="今すぐ下書き保存"
+                          HorizontalAlignment="Stretch"
+                          Command="{Binding SaveDraftNowCommand}" />
+                  <Button Grid.Column="1"
+                          Classes="cf-btn cf-btn-danger"
+                          Content="下書きを削除"
+                          HorizontalAlignment="Stretch"
+                          Command="{Binding ClearDraftNowCommand}" />
+                </Grid>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- 2. 設定 JSON エクスポート / インポート -->
+          <Border Classes="cf-inspector-section">
+            <StackPanel>
+              <Border Background="#8C1E293B"
+                      BorderBrush="{StaticResource CfBorderSubtle}"
+                      BorderThickness="0,0,0,1"
+                      Padding="10,8">
+                <TextBlock Text="2. 設定 JSON エクスポート / インポート"
+                           Foreground="{StaticResource CfTextSecondary}"
+                           FontSize="12"
+                           FontWeight="Bold" />
+              </Border>
+              <StackPanel Margin="10" Spacing="10">
+                <TextBlock Classes="cf-field-hint"
+                           Text="対象年・開始月・用紙サイズ・表記・レイアウト・表紙設定を軽量な JSON ファイルとして保存・共有できます（HTML v2.0 と双方向互換・写真データは含みません）。" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                  <Button Grid.Column="0"
+                          Classes="cf-btn"
+                          Content="設定を JSON 書き出し"
+                          HorizontalAlignment="Stretch"
+                          Command="{Binding ExportSettingsJsonCommand}" />
+                  <Button Grid.Column="1"
+                          Classes="cf-btn"
+                          Content="設定 JSON を読み込み"
+                          HorizontalAlignment="Stretch"
+                          Command="{Binding ImportSettingsJsonCommand}" />
+                </Grid>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- 3. マイテンプレート保存・呼び出し -->
+          <Border Classes="cf-inspector-section">
+            <StackPanel>
+              <Border Background="#8C1E293B"
+                      BorderBrush="{StaticResource CfBorderSubtle}"
+                      BorderThickness="0,0,0,1"
+                      Padding="10,8">
+                <TextBlock Text="3. マイテンプレート保存・呼び出し"
+                           Foreground="{StaticResource CfTextSecondary}"
+                           FontSize="12"
+                           FontWeight="Bold" />
+              </Border>
+              <StackPanel Margin="10" Spacing="8">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                  <TextBox x:Name="TemplateNameBox"
+                           Grid.Column="0"
+                           Classes="cf-input-sm"
+                           Text="{Binding NewTemplateName, Mode=TwoWay}"
+                           Watermark="現在の設定に名前を付けて保存（例: 家族用A4）"
+                           MaxLength="40" />
+                  <Button Grid.Column="1"
+                          Classes="cf-btn cf-btn-primary cf-btn-sm"
+                          Content="保存"
+                          Command="{Binding SaveMyTemplateCommand}" />
+                </Grid>
+
+                <TextBlock Classes="cf-field-hint" Text="{Binding MyTemplatesCountText}" />
+                <TextBlock Classes="cf-field-hint"
+                           Text="まだ保存されたマイテンプレートはありません。"
+                           IsVisible="{Binding HasNoUserTemplates}" />
+
+                <ScrollViewer MaxHeight="190"
+                              HorizontalScrollBarVisibility="Disabled"
+                              VerticalScrollBarVisibility="Auto">
+                  <ItemsControl ItemsSource="{Binding UserTemplates}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate>
+                        <StackPanel Spacing="6" />
+                      </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate x:DataType="vm:TemplateCardItemViewModel">
+                        <Border Background="{StaticResource CfBgInput}"
+                                BorderBrush="{StaticResource CfBorderSubtle}"
+                                BorderThickness="1"
+                                CornerRadius="6"
+                                Padding="10,8">
+                          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                              <TextBlock Text="{Binding Name}"
+                                         Foreground="{StaticResource CfTextPrimary}"
+                                         FontSize="12"
+                                         FontWeight="Bold"
+                                         TextTrimming="CharacterEllipsis" />
+                              <TextBlock Text="{Binding Description}"
+                                         Foreground="{StaticResource CfTextMuted}"
+                                         FontSize="11"
+                                         TextTrimming="CharacterEllipsis" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                              <Button Classes="cf-btn cf-btn-sm cf-btn-primary"
+                                      Content="適用"
+                                      Command="{Binding ApplyCommand}" />
+                              <Button Classes="cf-btn cf-btn-sm cf-btn-danger"
+                                      Content="削除"
+                                      Command="{Binding DeleteCommand}" />
+                            </StackPanel>
+                          </Grid>
+                        </Border>
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </ScrollViewer>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- 4. 標準プリセットテンプレート -->
+          <Border Classes="cf-inspector-section">
+            <StackPanel>
+              <Border Background="#8C1E293B"
+                      BorderBrush="{StaticResource CfBorderSubtle}"
+                      BorderThickness="0,0,0,1"
+                      Padding="10,8">
+                <TextBlock Text="{Binding BuiltinSectionTitle}"
+                           Foreground="{StaticResource CfTextSecondary}"
+                           FontSize="12"
+                           FontWeight="Bold" />
+              </Border>
+              <StackPanel Margin="10" Spacing="8">
+                <ItemsControl ItemsSource="{Binding BuiltinTemplateItems}">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                      <StackPanel Spacing="6" />
+                    </ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="vm:TemplateCardItemViewModel">
+                      <Border Background="{StaticResource CfBgInput}"
+                              BorderBrush="{StaticResource CfBorderSubtle}"
+                              BorderThickness="1"
+                              CornerRadius="6"
+                              Padding="10,8">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                          <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                              <TextBlock Text="{Binding Name}"
+                                         Foreground="{StaticResource CfTextPrimary}"
+                                         FontSize="12"
+                                         FontWeight="Bold" />
+                              <Border Background="{StaticResource CfBgElevated}"
+                                      BorderBrush="{StaticResource CfBorderSubtle}"
+                                      BorderThickness="1"
+                                      CornerRadius="999"
+                                      Padding="6,1">
+                                <TextBlock Text="標準"
+                                           Foreground="{StaticResource CfTextSecondary}"
+                                           FontSize="10"
+                                           FontWeight="Bold" />
+                              </Border>
+                            </StackPanel>
+                            <TextBlock Text="{Binding Description}"
+                                       Foreground="{StaticResource CfTextMuted}"
+                                       FontSize="11"
+                                       TextWrapping="Wrap" />
+                          </StackPanel>
+                          <Button Grid.Column="1"
+                                  Classes="cf-btn cf-btn-sm"
+                                  Content="適用"
+                                  VerticalAlignment="Center"
+                                  Command="{Binding ApplyCommand}" />
+                        </Grid>
+                      </Border>
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock Classes="cf-field-hint"
+                           Text="※テンプレートを適用しても、すでに配置した写真データは保持されます（Ctrl+Zで元に戻せます）。" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </ScrollViewer>
+    </DockPanel>
+  </Border>
+</UserControl>

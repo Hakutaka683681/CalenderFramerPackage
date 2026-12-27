@@ -163,6 +163,78 @@ public sealed class CalendarStore : IDisposable
         }
     }
 
+    public void RestoreFromDraft(StateSnapshot snapshot, IReadOnlyList<PhotoAssetMeta> restoredAssets)
+    {
+        foreach (var asset in State.PhotoAssets.Values)
+        {
+            OnAssetDisposed?.Invoke(asset);
+        }
+
+        foreach (var asset in _assetArchive.Values)
+        {
+            OnAssetDisposed?.Invoke(asset);
+        }
+
+        State.PhotoAssets.Clear();
+        _assetArchive.Clear();
+        History.Reset();
+
+        var validIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var asset in restoredAssets)
+        {
+            State.PhotoAssets[asset.Id] = asset;
+            validIds.Add(asset.Id);
+        }
+
+        var filteredOrder = snapshot.PhotoOrder
+            .Where(id => !string.IsNullOrEmpty(id) && validIds.Contains(id))
+            .Distinct(StringComparer.Ordinal)
+            .ToArray();
+
+        var filteredCover = snapshot.Cover.Clone();
+        if (string.IsNullOrEmpty(filteredCover.PhotoId) || !validIds.Contains(filteredCover.PhotoId))
+        {
+            filteredCover.PhotoId = null;
+            filteredCover.PhotoTransform = PhotoTransform.Default;
+        }
+
+        var filteredByMode = new Dictionary<CalendarMode, SheetAssignment[]?>();
+        foreach (var mode in Enum.GetValues<CalendarMode>())
+        {
+            var src = snapshot.AssignmentsByMode.GetValueOrDefault(mode);
+            if (src is null)
+            {
+                filteredByMode[mode] = null;
+                continue;
+            }
+
+            filteredByMode[mode] = src
+                .Select(a => new SheetAssignment(
+                    SlotAccessor.NormalizeSlots(a.Slots, AppConstants.MaxCollageSlots, validIds),
+                    a.Caption))
+                .ToArray();
+        }
+
+        var sanitized = new StateSnapshot
+        {
+            Year = snapshot.Year,
+            StartMonth = snapshot.StartMonth,
+            Mode = snapshot.Mode,
+            EditingTarget = snapshot.EditingTarget,
+            SelectedSheetIndex = snapshot.SelectedSheetIndex,
+            SelectedSlotIndex = snapshot.SelectedSlotIndex,
+            Cover = filteredCover,
+            Canvas = snapshot.Canvas.Clone(),
+            Label = snapshot.Label.Clone(),
+            Layout = snapshot.Layout.Clone(),
+            PhotoOrder = filteredOrder,
+            AssignmentsByMode = filteredByMode
+        };
+
+        RestoreSnapshot(sanitized);
+        Notify(StateChangeScope.All);
+    }
+
     public void GcRetiredAssets()
     {
         if (_assetArchive.Count == 0)

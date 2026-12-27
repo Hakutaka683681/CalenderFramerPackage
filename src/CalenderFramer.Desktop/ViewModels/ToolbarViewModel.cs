@@ -13,6 +13,7 @@ public sealed partial class ToolbarViewModel : ObservableObject
     private readonly CalendarStore _store;
     private readonly ToastNotificationService _toast;
     private readonly Func<Task> _addPhotosAction;
+    private readonly Action _openProjectModalAction;
     private readonly Action _openExportModalAction;
     private bool _syncing;
 
@@ -58,11 +59,13 @@ public sealed partial class ToolbarViewModel : ObservableObject
         CalendarStore store,
         ToastNotificationService toast,
         Func<Task> addPhotosAction,
+        Action openProjectModalAction,
         Action openExportModalAction)
     {
         _store = store;
         _toast = toast;
         _addPhotosAction = addPhotosAction;
+        _openProjectModalAction = openProjectModalAction;
         _openExportModalAction = openExportModalAction;
 
         YearOptions = Enumerable.Range(AppConstants.YearSelectMin, AppConstants.YearSelectMax - AppConstants.YearSelectMin + 1)
@@ -136,7 +139,7 @@ public sealed partial class ToolbarViewModel : ObservableObject
     [RelayCommand]
     private void OpenProjectModal()
     {
-        _toast.Show("保存・テンプレート管理モーダルは v0.8 で接続予定です。", "warn");
+        _openProjectModalAction();
     }
 
     [RelayCommand]

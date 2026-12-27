@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using CalenderFramer.Application.Abstractions;
+using CalenderFramer.Application.Services;
 using CalenderFramer.Application.State;
 using CalenderFramer.Core.Constants;
 using CalenderFramer.Core.Models;
@@ -16,6 +17,7 @@ namespace CalenderFramer.Desktop.ViewModels;
 public sealed partial class MainWindowViewModel : ObservableObject
 {
     private readonly CalendarStore _store;
+    private readonly AutoSaveCoordinator _autoSave;
     private readonly IImageLoader _imageLoader;
     private readonly IDialogService _dialogService;
 
@@ -30,10 +32,11 @@ public sealed partial class MainWindowViewModel : ObservableObject
     public LabelTabViewModel LabelTab { get; }
     public LayoutTabViewModel LayoutTab { get; }
     public ExportModalViewModel ExportModal { get; }
+    public ProjectModalViewModel ProjectModal { get; }
     public ObservableCollection<ToastItem> Toasts { get; }
     public ToastNotificationService Toast { get; }
 
-    public bool IsAnyModalOpen => ExportModal.IsOpen;
+    public bool IsAnyModalOpen => ExportModal.IsOpen || ProjectModal.IsOpen;
 
     [ObservableProperty]
     private string _windowTitle = $"CalenderFramer Desktop v{AppConstants.AppVersion}";
@@ -55,10 +58,13 @@ public sealed partial class MainWindowViewModel : ObservableObject
         SkiaImageLoader imageLoader,
         SkiaSheetRenderer renderer,
         IExportService exportService,
+        IProjectRepository projectRepository,
+        AutoSaveCoordinator autoSave,
         IDialogService dialogService,
         ToastNotificationService toast)
     {
         _store = store;
+        _autoSave = autoSave;
         _imageLoader = imageLoader;
         Renderer = renderer;
         _dialogService = dialogService;
@@ -66,10 +72,16 @@ public sealed partial class MainWindowViewModel : ObservableObject
         Toasts = toast.Items;
 
         ExportModal = new ExportModalViewModel(store, exportService, dialogService, toast);
-        Toolbar = new ToolbarViewModel(store, toast, PickAndAddPhotosAsync, () => ExportModal.Open());
+        ProjectModal = new ProjectModalViewModel(store, projectRepository, autoSave, dialogService, toast);
+        Toolbar = new ToolbarViewModel(
+            store,
+            toast,
+            PickAndAddPhotosAsync,
+            () => _ = ProjectModal.OpenAsync(),
+            () => ExportModal.Open());
         SheetList = new SheetListViewModel(store, imageLoader, toast, (paths, target) => LoadAndAddFilesAsync(paths, target));
         PhotoPool = new PhotoPoolViewModel(store, imageLoader, toast, PickAndAddPhotosAsync);
-        Stage = new StageViewModel(store, toast);
+        Stage = new StageViewModel(store, autoSave, toast);
         CanvasTab = new CanvasTabViewModel(store, toast);
         PhotoTab = new PhotoTabViewModel(store, toast, PickAndAddPhotosAsync);
         LabelTab = new LabelTabViewModel(store, toast);
@@ -91,20 +103,22 @@ public sealed partial class MainWindowViewModel : ObservableObject
         _store.SetActiveTab(EnumWireExtensions.ParseInspectorTab(tabKey));
     }
 
+    public Task InitializePersistenceAsync() => _autoSave.InitializeAsync();
+
     public bool TryCloseTopModalOnEscape()
     {
-        if (!ExportModal.IsOpen)
+        if (ExportModal.IsOpen)
         {
-            return false;
+            // 書き出し実行中は閉じずに Esc キーを消費する
+            return ExportModal.IsExporting || ExportModal.RequestClose();
         }
 
-        // 書き出し実行中は閉じずに Esc キーを消費する
-        if (ExportModal.IsExporting)
+        if (ProjectModal.IsOpen)
         {
-            return true;
+            return ProjectModal.Close();
         }
 
-        return ExportModal.RequestClose();
+        return false;
     }
 
     public void TryUndoWithToast()
@@ -193,6 +207,7 @@ public sealed partial class MainWindowViewModel : ObservableObject
             _store.AddPhotoAssets(loaded, autoAssignEmpty: true);
         }
 
+        _autoSave.ResumeAfterUserReplacement();
         Toast.Show($"{loaded.Count}枚の写真を読み込みました");
     }
 

@@ -1,6 +1,22 @@
 CalenderFramer Desktop CHANGELOG
 ================================
 
+v0.8 (2026-12-27)
+-----------------
+- ローカル永続化・自動保存・起動時復元確認バナーを実装 (D-3):
+  - AppDataPaths (通常モード %LocalAppData%\CalenderFramer\ / ポータブルモード .\data\ 自動判別)
+  - LocalFileProjectRepository (SemaphoreSlim(1, 1) 完全直列化・.tmp 原子的ファイル置換・
+    下書き写真キャッシュコピー/GC・v1→v2 割当無損失マイグレーション読込)
+  - AutoSaveCoordinator (1.2秒デバウンス自動保存・起動時復元待ちによる上書き停止・
+    ResumeAfterUserReplacement による解除再開・欠落写真スキップ通知)
+  - StageView / StageViewModel に起動時復元確認バナーと自動保存ステータス色表示を追加
+- 保存・復元 / テンプレート管理モーダルを実装 (D-4):
+  - ProjectModalView / ProjectModalViewModel / TemplateCardItemViewModel
+  - ローカル下書き (最終保存日時・今すぐ保存・削除)
+  - 設定 JSON (schemaVersion: 2) の保存/読み込みダイアログ接続
+  - マイテンプレート保存 (最大40文字)・適用・削除、標準プリセットテンプレート 4 種適用 (既存写真保全・1 手 Undo)
+- AppDataPaths・LocalFileProjectRepository・AutoSaveCoordinator の xUnit 単体テストを追加。
+
 v0.7 (2026-12-26)
 -----------------
 - ExifDateReader (IExifReader 実装) を追加し DI へ接続 (D-1):
