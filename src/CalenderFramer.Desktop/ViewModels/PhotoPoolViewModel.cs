@@ -93,6 +93,30 @@ public sealed partial class PhotoPoolViewModel : ObservableObject
                 assignAction: () => AssignToCurrentTarget(capturedId),
                 deleteAction: () => _store.RemovePhotoAsset(capturedId)));
         }
+
+        PruneEvictedThumbnails(state);
+    }
+
+    private void PruneEvictedThumbnails(CalendarState state)
+    {
+        List<string>? toRemove = null;
+        foreach (var (id, bmp) in _thumbnailBitmaps)
+        {
+            if (!state.PhotoAssets.ContainsKey(id) && _imageLoader.GetThumbnailPngBytes(id) is null)
+            {
+                bmp.Dispose();
+                toRemove ??= [];
+                toRemove.Add(id);
+            }
+        }
+
+        if (toRemove is not null)
+        {
+            foreach (var id in toRemove)
+            {
+                _thumbnailBitmaps.Remove(id);
+            }
+        }
     }
 
     private void AssignToCurrentTarget(string photoId)

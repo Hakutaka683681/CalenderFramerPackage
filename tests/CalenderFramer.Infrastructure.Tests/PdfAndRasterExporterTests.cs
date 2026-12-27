@@ -8,8 +8,6 @@ using CalenderFramer.Infrastructure.Export;
 using CalenderFramer.Infrastructure.Fonts;
 using CalenderFramer.Infrastructure.Imaging;
 using CalenderFramer.Infrastructure.Rendering;
-using Docnet.Core;
-using Docnet.Core.Models;
 using FluentAssertions;
 using SkiaSharp;
 using Xunit;
@@ -18,8 +16,6 @@ namespace CalenderFramer.Infrastructure.Tests;
 
 public sealed class PdfAndRasterExporterTests
 {
-    private static readonly object DocnetLock = new();
-
     private static (BundledFontProvider Fonts, SkiaImageLoader Loader, SkiaSheetRenderer Renderer, ExportCoordinator Exporter) CreatePipeline()
     {
         var fonts = new BundledFontProvider();
@@ -41,23 +37,8 @@ public sealed class PdfAndRasterExporterTests
         return bmp;
     }
 
-    private static SKBitmap RenderPdfPageWithDocnet(string pdfPath, int pageIndex, double dpi = 120.0)
-    {
-        var bytes = File.ReadAllBytes(pdfPath);
-        var scale = dpi / 72.0;
-        lock (DocnetLock)
-        {
-            using var docReader = DocLib.Instance.GetDocReader(bytes, new PageDimensions(scale));
-            using var pageReader = docReader.GetPageReader(pageIndex);
-            var w = pageReader.GetPageWidth();
-            var h = pageReader.GetPageHeight();
-            var raw = pageReader.GetImage();
-            var bmp = new SKBitmap(new SKImageInfo(w, h, SKColorType.Bgra8888, SKAlphaType.Premul));
-            var ptr = bmp.GetPixels();
-            System.Runtime.InteropServices.Marshal.Copy(raw, 0, ptr, Math.Min(raw.Length, bmp.ByteCount));
-            return bmp;
-        }
-    }
+    private static SKBitmap RenderPdfPageWithDocnet(string pdfPath, int pageIndex, double dpi = 120.0) =>
+        DocnetTestHelper.RenderPdfPage(pdfPath, pageIndex, dpi);
 
     private static int CountDarkInkPixels(SKBitmap bmp, SKRect region)
     {

@@ -252,6 +252,30 @@ public sealed partial class SheetListViewModel : ObservableObject
                 cardBorderBrush: isActive ? CardBorderActive : CardBorderNormal,
                 selectAction: () => _store.SelectSheet(idx)));
         }
+
+        PruneEvictedThumbnails(state);
+    }
+
+    private void PruneEvictedThumbnails(CalendarState state)
+    {
+        List<string>? toRemove = null;
+        foreach (var (id, bmp) in _thumbnailBitmaps)
+        {
+            if (!state.PhotoAssets.ContainsKey(id) && _imageLoader.GetThumbnailPngBytes(id) is null)
+            {
+                bmp.Dispose();
+                toRemove ??= [];
+                toRemove.Add(id);
+            }
+        }
+
+        if (toRemove is not null)
+        {
+            foreach (var id in toRemove)
+            {
+                _thumbnailBitmaps.Remove(id);
+            }
+        }
     }
 
     private Bitmap? GetOrLoadThumbnail(string photoId)

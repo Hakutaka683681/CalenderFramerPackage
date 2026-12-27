@@ -1,6 +1,25 @@
 CalenderFramer Desktop CHANGELOG
 ================================
 
+v0.9 (2026-12-27)
+-----------------
+- HTML v2.0 内蔵セルフテスト全 14 セクション（692 件相当）を xUnit 回帰テストへ完全移植 (E-1):
+  - HtmlV20ParityCoreTests (単位・既定値・12 用紙・カレンダー・和風/カスタム表記・LayoutEngine 72 ケース・
+    極端用紙 32 ケース・祝日/五輪特例/国民の休日・5 書体/独立倍率・印刷ガイド・品質検査・表紙 6 通り・
+    HTML v2.0 設定 JSON 双方向往復・5 コラージュ×2 フチ有無・BUG-04/07/08/10/v1->v2 移行)
+  - HtmlV20ParityApplicationTests (方式切替・自動割当・シート間スワップ・アーカイブ復元・30 手上限・
+    表紙隔離・標準 4 テンプレート写真保全・EXIF 月割当・BUG-01/02A-F/03/05/17 回帰)
+  - HtmlV20ParityRenderingAndMemoryTests (3 書式×全 31 日/祝日帯/明朝左寄せ/表紙 3 スタイルの実ピクセル検証、
+    EXIF 境界回帰 BUG-09、ZWJ 絵文字幅計測 BUG-13、5 書体＋4 枠コラージュ PDF 実出力・Docnet ラスタ検証、
+    大量写真＆連続書出しメモリリーク検査)
+  - DocnetTestHelper (PDFium 並列アクセス排他制御の共有ヘルパー)
+- リソースリーク修正およびパリティ検証 (E-2):
+  - SkiaPhotoDrawer / SkiaGuideDrawer の SKPathEffect.CreateDash を using で確実に Dispose
+  - SkiaImageLoader のプレビュー生成後例外時に preview.Dispose() を保護
+  - PhotoPoolViewModel / SheetListViewModel でパージ済みサムネイル Bitmap を Dispose & 辞書削除
+  - 5 書体・和風月名・祝日名・全面重ね表紙・+3mm 塗りたし・ガイド非出力・4 枠コラージュ PDF の目視＋ラスタ検証ゲート完了
+- win-x64 Self-Contained 試験パッケージの通常モード / ポータブルモード起動検証を完了 (E-3)。
+
 v0.8 (2026-12-27)
 -----------------
 - ローカル永続化・自動保存・起動時復元確認バナーを実装 (D-3):

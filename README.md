@@ -64,6 +64,7 @@ dotnet publish src/CalenderFramer.Desktop/CalenderFramer.Desktop.csproj -c Relea
 | `v0.1` | 4 層ソリューション構築、静的 `.ttf` フォント同梱、定数・モデル、`Units` / `HexColor`、祝日・カレンダー・表記エンジン |
 | `v0.2` | `LayoutEngine`、`CoverLayoutCalculator`、`PrintGuidesCalculator`、`PhotoTransformMath`、`SlotAccessor`、`QualityChecker` |
 | `v0.3` | `CalendarStore`、`HistoryManager`、`AutoAssignService`、設定 JSON `v2` 双方向互換シリアライザ |
-| `v0.4`〜`v0.9` | Skia 統合描画・ダークテーマ 3 ペイン UI・4 タブインスペクタ・EXIF・PDF/JPG/PNG/ZIP 出力・永続化・パリティ検証（GitHub Releases Pre-release 公開） |
+| `v0.4`〜`v0.8` | Skia 統合描画・ダークテーマ 3 ペイン UI・4 タブインスペクタ・EXIF・PDF/JPG/PNG/ZIP 出力・永続化・テンプレート管理（GitHub Releases Pre-release 公開） |
+| `v0.9` | HTML `v2.0` 全 14 セクションパリティ回帰網・リソースリーク修正・実 PDF 目視/ラスタ検証・`win-x64` 試験パッケージ確認（機能引き継ぎ完了） |
 | `v1.0` | リファクタリング専用枠（機能追加なし・安定版リリース） |
 | `v1.1`〜 | パッケージ版独自機能（次回起動完全復元、粒度別リセット ほか） |

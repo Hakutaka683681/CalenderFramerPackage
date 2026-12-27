@@ -23,13 +23,14 @@ public sealed class SkiaGuideDrawer
 
         if (g.TrimRect.W > 0 && g.TrimRect.H > 0)
         {
+            using var trimDash = g.BleedMm > 0 ? SKPathEffect.CreateDash([strokeBase * 5f, strokeBase * 2.5f], 0f) : null;
             using var trimPaint = new SKPaint
             {
                 Style = SKPaintStyle.Stroke,
                 Color = new SKColor(0xEC, 0x48, 0x99, 184),
                 StrokeWidth = strokeBase * 1.1f,
                 IsAntialias = true,
-                PathEffect = g.BleedMm > 0 ? SKPathEffect.CreateDash([strokeBase * 5f, strokeBase * 2.5f], 0f) : null
+                PathEffect = trimDash
             };
             canvas.DrawRect(
                 (float)(g.TrimRect.X * pxPerMm),
@@ -58,13 +59,14 @@ public sealed class SkiaGuideDrawer
 
         if (g.SafeRect.W > 0 && g.SafeRect.H > 0)
         {
+            using var safeDash = SKPathEffect.CreateDash([strokeBase * 4f, strokeBase * 3f], 0f);
             using var safePaint = new SKPaint
             {
                 Style = SKPaintStyle.Stroke,
                 Color = new SKColor(0x0E, 0xA5, 0xE9, 224),
                 StrokeWidth = strokeBase * 1.1f,
                 IsAntialias = true,
-                PathEffect = SKPathEffect.CreateDash([strokeBase * 4f, strokeBase * 3f], 0f)
+                PathEffect = safeDash
             };
             canvas.DrawRect(
                 (float)(g.SafeRect.X * pxPerMm),

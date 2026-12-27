@@ -304,13 +304,14 @@ public sealed class SkiaPhotoDrawer
 
         if (style.BorderWidthMm <= 0)
         {
+            using var dashEffect = SKPathEffect.CreateDash([5f, 4f], 0f);
             using var dashPaint = new SKPaint
             {
                 Style = SKPaintStyle.Stroke,
                 Color = new SKColor(0x64, 0x74, 0x8B, 140),
                 StrokeWidth = 1.5f,
                 IsAntialias = true,
-                PathEffect = SKPathEffect.CreateDash([5f, 4f], 0f)
+                PathEffect = dashEffect
             };
             if (framePath is not null)
             {

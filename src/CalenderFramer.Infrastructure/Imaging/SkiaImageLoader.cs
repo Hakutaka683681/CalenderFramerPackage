@@ -78,17 +78,25 @@ public sealed class SkiaImageLoader : IImageLoader, IDisposable
                 : forcedId;
 
             var preview = CreateScaledBitmap(fullBitmap, AppConstants.PreviewMaxEdgePx);
-            var thumb = CreateScaledBitmap(fullBitmap, ThumbnailMaxEdgePx);
             byte[] thumbPng;
             try
             {
-                using var thumbImage = SKImage.FromBitmap(thumb);
-                using var encoded = thumbImage.Encode(SKEncodedImageFormat.Png, 100);
-                thumbPng = encoded?.ToArray() ?? [];
+                var thumb = CreateScaledBitmap(fullBitmap, ThumbnailMaxEdgePx);
+                try
+                {
+                    using var thumbImage = SKImage.FromBitmap(thumb);
+                    using var encoded = thumbImage.Encode(SKEncodedImageFormat.Png, 100);
+                    thumbPng = encoded?.ToArray() ?? [];
+                }
+                finally
+                {
+                    thumb.Dispose();
+                }
             }
-            finally
+            catch
             {
-                thumb.Dispose();
+                preview.Dispose();
+                throw;
             }
 
             if (_previewBitmaps.TryRemove(id, out var oldPreview))
@@ -118,17 +126,25 @@ public sealed class SkiaImageLoader : IImageLoader, IDisposable
         ObjectDisposedException.ThrowIf(_disposed, this);
 
         var preview = CreateScaledBitmap(bitmap, AppConstants.PreviewMaxEdgePx);
-        var thumb = CreateScaledBitmap(bitmap, ThumbnailMaxEdgePx);
         byte[] thumbPng;
         try
         {
-            using var thumbImage = SKImage.FromBitmap(thumb);
-            using var encoded = thumbImage.Encode(SKEncodedImageFormat.Png, 100);
-            thumbPng = encoded?.ToArray() ?? [];
+            var thumb = CreateScaledBitmap(bitmap, ThumbnailMaxEdgePx);
+            try
+            {
+                using var thumbImage = SKImage.FromBitmap(thumb);
+                using var encoded = thumbImage.Encode(SKEncodedImageFormat.Png, 100);
+                thumbPng = encoded?.ToArray() ?? [];
+            }
+            finally
+            {
+                thumb.Dispose();
+            }
         }
-        finally
+        catch
         {
-            thumb.Dispose();
+            preview.Dispose();
+            throw;
         }
 
         if (_previewBitmaps.TryRemove(id, out var oldPreview))
