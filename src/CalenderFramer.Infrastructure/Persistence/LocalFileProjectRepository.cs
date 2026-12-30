@@ -31,7 +31,13 @@ public sealed class LocalFileProjectRepository : IProjectRepository, IDisposable
         _imageLoader = imageLoader;
     }
 
-    public async Task<DraftSaveResult> SaveDraftAsync(CalendarState state, CancellationToken cancellationToken = default)
+    public Task<DraftSaveResult> SaveDraftAsync(CalendarState state, CancellationToken cancellationToken = default) =>
+        SaveDraftAsync(state, backupPhotosToCache: true, cancellationToken);
+
+    public async Task<DraftSaveResult> SaveDraftAsync(
+        CalendarState state,
+        bool backupPhotosToCache,
+        CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         var snapshot = StateSnapshot.Capture(state);
@@ -40,7 +46,7 @@ public sealed class LocalFileProjectRepository : IProjectRepository, IDisposable
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            return await Task.Run(() => SaveDraftCore(snapshot, assetsCopy, cancellationToken), cancellationToken)
+            return await Task.Run(() => SaveDraftCore(snapshot, assetsCopy, backupPhotosToCache, cancellationToken), cancellationToken)
                 .ConfigureAwait(false);
         }
         finally
@@ -74,6 +80,7 @@ public sealed class LocalFileProjectRepository : IProjectRepository, IDisposable
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 TryDeleteFile(_paths.DraftJsonPath);
+                TryDeleteFile(_paths.DraftBackupJsonPath);
                 if (Directory.Exists(_paths.DraftPhotosDir))
                 {
                     foreach (var file in Directory.GetFiles(_paths.DraftPhotosDir))
@@ -188,6 +195,7 @@ public sealed class LocalFileProjectRepository : IProjectRepository, IDisposable
     private DraftSaveResult SaveDraftCore(
         StateSnapshot snapshot,
         Dictionary<string, PhotoAssetMeta> assets,
+        bool backupPhotosToCache,
         CancellationToken cancellationToken)
     {
         _paths.EnsureDraftDirectories();
@@ -203,10 +211,14 @@ public sealed class LocalFileProjectRepository : IProjectRepository, IDisposable
                 continue;
             }
 
-            var cachedFileName = CachePhotoIfPossible(asset);
-            if (!string.IsNullOrEmpty(cachedFileName))
+            string? cachedFileName = null;
+            if (backupPhotosToCache || string.IsNullOrWhiteSpace(asset.OriginalFilePath) || !File.Exists(asset.OriginalFilePath))
             {
-                keepCacheFiles.Add(cachedFileName);
+                cachedFileName = CachePhotoIfPossible(asset);
+                if (!string.IsNullOrEmpty(cachedFileName))
+                {
+                    keepCacheFiles.Add(cachedFileName);
+                }
             }
 
             photoMetas.Add(new DraftPhotoMetaRecord(
@@ -232,14 +244,31 @@ public sealed class LocalFileProjectRepository : IProjectRepository, IDisposable
         var now = DateTimeOffset.UtcNow;
         var dto = BuildDraftFileDto(snapshot, photoMetas, now);
         var json = JsonSerializer.Serialize(dto, ProjectSerializer.JsonOptions);
-        WriteTextAtomically(_paths.DraftJsonPath, json);
+        AtomicFileHelper.WriteTextAtomicallyWithBackup(_paths.DraftJsonPath, _paths.DraftBackupJsonPath, json);
 
         return new DraftSaveResult(photoMetas.Count, now);
     }
 
     private DraftLoadResult? LoadDraftCore(CancellationToken cancellationToken)
     {
-        if (!File.Exists(_paths.DraftJsonPath))
+        var primary = LoadDraftFromFile(_paths.DraftJsonPath, cancellationToken);
+        if (primary is not null)
+        {
+            return primary;
+        }
+
+        if (File.Exists(_paths.DraftBackupJsonPath))
+        {
+            Trace.TraceWarning("Primary draft.json missing or corrupted; attempting fallback recovery from draft.json.bak.");
+            return LoadDraftFromFile(_paths.DraftBackupJsonPath, cancellationToken);
+        }
+
+        return null;
+    }
+
+    private DraftLoadResult? LoadDraftFromFile(string filePath, CancellationToken cancellationToken)
+    {
+        if (!File.Exists(filePath))
         {
             return null;
         }
@@ -248,10 +277,11 @@ public sealed class LocalFileProjectRepository : IProjectRepository, IDisposable
         string json;
         try
         {
-            json = File.ReadAllText(_paths.DraftJsonPath, Encoding.UTF8);
+            json = File.ReadAllText(filePath, Encoding.UTF8);
         }
-        catch
+        catch (Exception ex)
         {
+            Trace.TraceWarning($"Failed to read draft file '{filePath}': {ex.Message}");
             return null;
         }
 

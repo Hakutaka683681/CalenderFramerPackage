@@ -280,4 +280,19 @@ public static class EnumWireExtensions
         "all" => ExportScope.All,
         _ => fallback
     };
+
+    public static string ToWireString(this StartupRestoreMode value) => value switch
+    {
+        StartupRestoreMode.ConfirmBanner => "confirm-banner",
+        StartupRestoreMode.AlwaysNew => "always-new",
+        _ => "auto-restore"
+    };
+
+    public static StartupRestoreMode ParseStartupRestoreMode(string? value, StartupRestoreMode fallback = StartupRestoreMode.AutoRestore) => value switch
+    {
+        "confirm-banner" => StartupRestoreMode.ConfirmBanner,
+        "always-new" => StartupRestoreMode.AlwaysNew,
+        "auto-restore" => StartupRestoreMode.AutoRestore,
+        _ => fallback
+    };
 }

@@ -322,5 +322,12 @@
         </Grid>
       </StackPanel>
     </Border>
+
+    <Button Classes="cf-btn cf-btn-sm"
+            Content="このタブの設定をリセット"
+            HorizontalAlignment="Right"
+            Margin="0,4,0,0"
+            Command="{Binding ResetLabelSettingsCommand}"
+            ToolTip.Tip="曜日・月・祝日・書体・倍率・色を初期値に戻します（Ctrl+Zで取消可）" />
   </StackPanel>
 </UserControl>

@@ -12,9 +12,11 @@ public sealed class AppDataPaths
     public string StorageRootPath { get; }
     public string DraftDir { get; }
     public string DraftJsonPath { get; }
+    public string DraftBackupJsonPath { get; }
     public string DraftPhotosDir { get; }
     public string TemplatesDir { get; }
     public string TemplatesIndexPath { get; }
+    public string AppSettingsJsonPath { get; }
 
     public AppDataPaths(string? overrideRootDir = null, string? appBaseDir = null)
     {
@@ -48,9 +50,16 @@ public sealed class AppDataPaths
 
         DraftDir = Path.Combine(StorageRootPath, "draft");
         DraftJsonPath = Path.Combine(DraftDir, "draft.json");
+        DraftBackupJsonPath = Path.Combine(DraftDir, "draft.json.bak");
         DraftPhotosDir = Path.Combine(DraftDir, "photos");
         TemplatesDir = Path.Combine(StorageRootPath, "templates");
         TemplatesIndexPath = Path.Combine(TemplatesDir, "templates.json");
+        AppSettingsJsonPath = Path.Combine(StorageRootPath, "app-settings.json");
+    }
+
+    public void EnsureStorageRootDirectory()
+    {
+        Directory.CreateDirectory(StorageRootPath);
     }
 
     public void EnsureDraftDirectories()

@@ -8,6 +8,8 @@ public interface IProjectRepository
     string StorageRootPath { get; }
 
     Task<DraftSaveResult> SaveDraftAsync(CalendarState state, CancellationToken cancellationToken = default);
+    Task<DraftSaveResult> SaveDraftAsync(CalendarState state, bool backupPhotosToCache, CancellationToken cancellationToken = default) =>
+        SaveDraftAsync(state, cancellationToken);
     Task<DraftLoadResult?> LoadDraftAsync(CancellationToken cancellationToken = default);
     Task ClearDraftAsync(CancellationToken cancellationToken = default);
 

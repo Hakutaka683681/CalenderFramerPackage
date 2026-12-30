@@ -297,6 +297,19 @@
                 HorizontalAlignment="Stretch"
                 Command="{Binding DetachPhotoCommand}" />
       </Grid>
+
+      <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+        <Button Grid.Column="0"
+                Classes="cf-btn cf-btn-sm"
+                Content="シート全枠を調整リセット"
+                HorizontalAlignment="Stretch"
+                Command="{Binding ResetCurrentSheetAdjustmentsCommand}" />
+        <Button Grid.Column="1"
+                Classes="cf-btn cf-btn-sm"
+                Content="シートの割当を解除"
+                HorizontalAlignment="Stretch"
+                Command="{Binding ClearCurrentSheetAssignmentsCommand}" />
+      </Grid>
     </StackPanel>
   </StackPanel>
 </UserControl>

@@ -23,6 +23,36 @@ internal static class AtomicFileHelper
         }
     }
 
+    /// <summary>
+    /// 2 段階保護書込: .tmp 書込 → 既存 target を backup (.bak) へ退避 → .tmp を target へ原子的置換。
+    /// </summary>
+    public static void WriteTextAtomicallyWithBackup(string targetPath, string backupPath, string content)
+    {
+        var tmpPath = $"{targetPath}.{Guid.NewGuid():N}.tmp";
+        try
+        {
+            File.WriteAllText(tmpPath, content, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false));
+            if (File.Exists(targetPath))
+            {
+                try
+                {
+                    CopyFileAtomically(targetPath, backupPath);
+                }
+                catch (Exception ex)
+                {
+                    Trace.TraceWarning($"Failed to update backup file '{backupPath}': {ex.Message}");
+                }
+            }
+
+            File.Move(tmpPath, targetPath, overwrite: true);
+        }
+        catch
+        {
+            TryDeleteFile(tmpPath);
+            throw;
+        }
+    }
+
     public static void WriteBytesAtomically(string targetPath, byte[] bytes)
     {
         var tmpPath = $"{targetPath}.{Guid.NewGuid():N}.tmp";

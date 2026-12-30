@@ -609,4 +609,18 @@ public sealed partial class LayoutTabViewModel : ObservableObject, IDisposable
         || BorderColorEditor.IsSuppressingEcho
         || CoverTextColorEditor.IsSuppressingEcho
         || CoverAccentColorEditor.IsSuppressingEcho;
+
+    [RelayCommand]
+    private void ResetLayoutSettings()
+    {
+        _store.ResetLayoutSettings();
+        _toast.Show("レイアウト設定を初期値へ戻しました（Ctrl+Zで取消可）");
+    }
+
+    [RelayCommand]
+    private void ResetCoverSettings()
+    {
+        _store.ResetCoverSettings(alsoClearCoverPhoto: false);
+        _toast.Show("表紙設定を初期値へ戻しました（表紙写真は保持・Ctrl+Zで取消可）");
+    }
 }

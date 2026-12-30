@@ -213,4 +213,72 @@ public sealed class LocalFileProjectRepositoryTests
             Directory.Delete(root, recursive: true);
         }
     }
+
+    [Fact]
+    public async Task BackupRecovery_AndLightweightReference_AndAppSettingsRepository_WorkProperly()
+    {
+        var root = Path.Combine(Path.GetTempPath(), $"cf-v11-repo-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(root);
+        try
+        {
+            var paths = new AppDataPaths(overrideRootDir: root);
+            using var repo = new LocalFileProjectRepository(paths);
+            using var settingsRepo = new LocalFileAppSettingsRepository(paths);
+
+            // 未作成時は空フォルダ・ファイルなしでも既定値を返す
+            var defaultSettings = await settingsRepo.LoadAsync();
+            defaultSettings.RestoreMode.Should().Be(StartupRestoreMode.AutoRestore);
+            defaultSettings.BackupPhotosToCache.Should().BeTrue();
+            File.Exists(paths.AppSettingsJsonPath).Should().BeFalse();
+
+            // 設定保存 → 往復読込
+            defaultSettings.RestoreMode = StartupRestoreMode.ConfirmBanner;
+            defaultSettings.BackupPhotosToCache = false;
+            defaultSettings.LastExportFormat = ExportFormat.Png;
+            defaultSettings.LastJpegQuality = 88;
+            defaultSettings.LastExportDirectory = root;
+            defaultSettings.WindowWidth = 1400;
+            defaultSettings.WindowHeight = 900;
+            defaultSettings.WindowMaximized = true;
+            defaultSettings.LastActiveTab = InspectorTab.Layout;
+            defaultSettings.LastShowPrintGuides = true;
+            defaultSettings.LastSafeMarginMm = 5.0;
+            await settingsRepo.SaveAsync(defaultSettings);
+
+            var reloadedSettings = await settingsRepo.LoadAsync();
+            reloadedSettings.Should().BeEquivalentTo(defaultSettings);
+
+            // 1 回目の下書き保存 (Year=2027) -> 2 回目 (Year=2028) で 2027 が .bak へ退避される
+            var s1 = CalendarState.CreateInitial();
+            s1.Year = 2027;
+            var realPhoto = Path.Combine(root, "real.jpg");
+            File.WriteAllBytes(realPhoto, [0xFF, 0xD8, 0xFF, 0xD9]);
+            var asset = new PhotoAssetMeta("p1", "real.jpg", 1200, 900, null, realPhoto);
+            s1.PhotoAssets[asset.Id] = asset;
+            s1.PhotoOrder.Add(asset.Id);
+            s1.Sheets[0].Slots[0] = new PhotoSlot(asset.Id, PhotoTransform.Default);
+            await repo.SaveDraftAsync(s1, backupPhotosToCache: false);
+            Directory.GetFiles(paths.DraftPhotosDir).Should().BeEmpty("lightweight reference mode skips copying existing files");
+
+            var s2 = CalendarState.CreateInitial();
+            s2.Year = 2028;
+            await repo.SaveDraftAsync(s2, backupPhotosToCache: true);
+            File.Exists(paths.DraftBackupJsonPath).Should().BeTrue();
+
+            // draft.json を意図的に破損させて .bak からの自動復旧を検証
+            File.WriteAllText(paths.DraftJsonPath, "{corrupted json!!!");
+            var recovered = await repo.LoadDraftAsync();
+            recovered.Should().NotBeNull();
+            recovered!.Snapshot.Year.Should().Be(2027);
+
+            // ClearDraftAsync で .bak も含めて削除
+            await repo.ClearDraftAsync();
+            File.Exists(paths.DraftJsonPath).Should().BeFalse();
+            File.Exists(paths.DraftBackupJsonPath).Should().BeFalse();
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
 }

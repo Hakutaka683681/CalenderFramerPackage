@@ -34,10 +34,11 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
     public LayoutTabViewModel LayoutTab { get; }
     public ExportModalViewModel ExportModal { get; }
     public ProjectModalViewModel ProjectModal { get; }
+    public ConfirmDialogViewModel ConfirmDialog { get; }
     public ObservableCollection<ToastItem> Toasts { get; }
     public ToastNotificationService Toast { get; }
 
-    public bool IsAnyModalOpen => ExportModal.IsOpen || ProjectModal.IsOpen;
+    public bool IsAnyModalOpen => ConfirmDialog.IsOpen || ExportModal.IsOpen || ProjectModal.IsOpen;
 
     [ObservableProperty]
     private string _windowTitle = $"CalenderFramer Desktop v{AppConstants.AppVersion}";
@@ -73,21 +74,26 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         Toast = toast;
         Toasts = toast.Items;
 
-        ExportModal = new ExportModalViewModel(store, exportService, dialogService, toast);
+        ExportModal = new ExportModalViewModel(store, exportService, dialogService, toast, autoSave);
         ProjectModal = new ProjectModalViewModel(store, projectRepository, autoSave, dialogService, toast);
+        ConfirmDialog = (dialogService as AvaloniaDialogService)?.ConfirmDialog ?? new ConfirmDialogViewModel();
         Toolbar = new ToolbarViewModel(
             store,
             toast,
             PickAndAddPhotosAsync,
             () => _ = OpenProjectModalSafeAsync(),
-            () => ExportModal.Open());
+            () => ExportModal.Open(),
+            dialogService,
+            autoSave);
         SheetList = new SheetListViewModel(store, thumbnailCache, toast, (paths, target) => LoadAndAddFilesAsync(paths, target));
         PhotoPool = new PhotoPoolViewModel(store, thumbnailCache, toast, PickAndAddPhotosAsync);
-        Stage = new StageViewModel(store, autoSave, toast);
+        Stage = new StageViewModel(store, autoSave, toast, dialogService);
         CanvasTab = new CanvasTabViewModel(store, toast);
         PhotoTab = new PhotoTabViewModel(store, toast, PickAndAddPhotosAsync);
         LabelTab = new LabelTabViewModel(store, toast);
         LayoutTab = new LayoutTabViewModel(store, toast);
+
+        autoSave.AutoRestoredOnStartup += OnAutoRestoredOnStartup;
 
         RefreshActiveTabFlags(store.State);
         _subscription = store.Subscribe((state, scope) =>
@@ -111,6 +117,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         }
 
         _disposed = true;
+        _autoSave.AutoRestoredOnStartup -= OnAutoRestoredOnStartup;
         _subscription.Dispose();
         Toolbar.Dispose();
         SheetList.Dispose();
@@ -121,6 +128,43 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         LabelTab.Dispose();
         LayoutTab.Dispose();
         ProjectModal.Dispose();
+    }
+
+    private void OnAutoRestoredOnStartup(DraftRestoreResult res)
+    {
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            var msg = res.SkippedCount > 0
+                ? $"前回の作業を自動復元しました（写真 {res.RestoredCount} 枚 / 欠落 {res.SkippedCount} 枚）"
+                : $"前回の作業を自動復元しました（写真 {res.RestoredCount} 枚）";
+            Toast.Show(
+                msg,
+                level: res.SkippedCount > 0 ? "warn" : "ok",
+                durationMs: 6500,
+                actionLabel: "新規リセット",
+                actionCallback: () => _ = ResetEntireProjectFromToastAsync());
+        });
+    }
+
+    private async Task ResetEntireProjectFromToastAsync()
+    {
+        try
+        {
+            var ok = await _dialogService.ConfirmAsync(
+                "新規プロジェクト（全初期化）",
+                "自動復元した作業内容を初期状態へ戻しますか？\n（Ctrl+Z で直前に戻せます）",
+                confirmLabel: "全初期化する",
+                isDanger: true);
+            if (ok)
+            {
+                _store.ResetEntireProject();
+                Toast.Show("初期状態へ戻しました");
+            }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.TraceWarning($"ResetEntireProjectFromToastAsync failed: {ex.Message}");
+        }
     }
 
     private async Task OpenProjectModalSafeAsync()
@@ -142,10 +186,49 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable
         _store.SetActiveTab(EnumWireExtensions.ParseInspectorTab(tabKey));
     }
 
-    public Task InitializePersistenceAsync() => _autoSave.InitializeAsync();
+    public AppSettings CurrentAppSettings => _autoSave.CurrentSettings;
+
+    public async Task InitializePersistenceAsync()
+    {
+        await _autoSave.InitializeAsync();
+        var s = _autoSave.CurrentSettings;
+        Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+        {
+            _store.SetActiveTab(s.LastActiveTab);
+            _store.SetShowPrintGuides(s.LastShowPrintGuides);
+            _store.SetSafeMarginMm(s.LastSafeMarginMm);
+        });
+    }
+
+    public Task SaveUiSettingsAsync(double? width, double? height, int? x, int? y, bool maximized) =>
+        _autoSave.UpdateSettingsAsync(s =>
+        {
+            if (width.HasValue && width.Value >= 1024)
+            {
+                s.WindowWidth = width.Value;
+            }
+
+            if (height.HasValue && height.Value >= 640)
+            {
+                s.WindowHeight = height.Value;
+            }
+
+            s.WindowX = x;
+            s.WindowY = y;
+            s.WindowMaximized = maximized;
+            s.LastActiveTab = _store.State.ActiveTab;
+            s.LastShowPrintGuides = _store.State.View.ShowPrintGuides;
+            s.LastSafeMarginMm = _store.State.View.SafeMarginMm;
+        });
 
     public bool TryCloseTopModalOnEscape()
     {
+        if (ConfirmDialog.IsOpen)
+        {
+            ConfirmDialog.Cancel();
+            return true;
+        }
+
         if (ExportModal.IsOpen)
         {
             // 書き出し実行中は閉じずに Esc キーを消費する

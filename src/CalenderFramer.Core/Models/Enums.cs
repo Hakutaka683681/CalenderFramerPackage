@@ -135,3 +135,10 @@ public enum ExportScope
     All,
     Single
 }
+
+public enum StartupRestoreMode
+{
+    AutoRestore,
+    ConfirmBanner,
+    AlwaysNew
+}

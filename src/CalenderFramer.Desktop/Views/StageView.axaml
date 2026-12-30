@@ -101,6 +101,65 @@
       </WrapPanel>
     </Border>
 
+    <!-- 欠落写真 再リンク警告バナー（PKG-01） -->
+    <Border DockPanel.Dock="Top"
+            Background="#2E92400E"
+            BorderBrush="#8CF59E0B"
+            BorderThickness="0,0,0,1"
+            Padding="14,7"
+            IsVisible="{Binding ShowMissingPhotosBanner}">
+      <StackPanel Spacing="6">
+        <DockPanel LastChildFill="True">
+          <Button DockPanel.Dock="Right"
+                  Classes="cf-btn cf-btn-sm"
+                  Content="すべてスキップ"
+                  Command="{Binding DismissAllMissingPhotosCommand}" />
+          <TextBlock Text="{Binding MissingPhotosHeaderText}"
+                     Foreground="#FDE68A"
+                     FontSize="12"
+                     FontWeight="SemiBold"
+                     TextWrapping="Wrap"
+                     VerticalAlignment="Center"
+                     Margin="0,0,10,0" />
+        </DockPanel>
+        <ScrollViewer MaxHeight="96" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+          <ItemsControl ItemsSource="{Binding MissingPhotoItems}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <StackPanel Spacing="4" />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="vm:MissingPhotoItemViewModel">
+                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="6">
+                  <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding DisplayName}"
+                               Foreground="#FEF3C7"
+                               FontSize="11.5"
+                               FontWeight="SemiBold"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{Binding MissingHint}"
+                               Foreground="#D97706"
+                               FontSize="10.5"
+                               TextTrimming="CharacterEllipsis"
+                               ToolTip.Tip="{Binding MissingHint}" />
+                  </StackPanel>
+                  <Button Grid.Column="1"
+                          Classes="cf-btn cf-btn-sm cf-btn-primary"
+                          Content="再リンク..."
+                          Command="{Binding RelinkCommand}" />
+                  <Button Grid.Column="2"
+                          Classes="cf-btn cf-btn-sm"
+                          Content="スキップ"
+                          Command="{Binding SkipCommand}" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </ScrollViewer>
+      </StackPanel>
+    </Border>
+
     <!-- 中央ステージ下部フッター（狭幅でも衝突しない省略表示・間隔付 Grid） -->
     <Border DockPanel.Dock="Bottom"
             Background="#B30F172A"

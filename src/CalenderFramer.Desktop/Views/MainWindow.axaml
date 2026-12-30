@@ -110,13 +110,20 @@
                                   DataContext="{Binding ExportModal}" />
     </Border>
 
-    <!-- 右下トーストスタック -->
+    <!-- 確認ダイアログオーバーレイ（最前面 / PKG-02） -->
+    <Border x:Name="ConfirmDialogBackdrop"
+            Background="#CC020617"
+            Padding="20"
+            IsVisible="{Binding ConfirmDialog.IsOpen}">
+      <modalViews:ConfirmDialogView DataContext="{Binding ConfirmDialog}" />
+    </Border>
+
+    <!-- 右下トーストスタック（アクションボタン対応） -->
     <ItemsControl ItemsSource="{Binding Toasts}"
                   HorizontalAlignment="Right"
                   VerticalAlignment="Bottom"
                   Margin="0,0,16,16"
-                  MaxWidth="360"
-                  IsHitTestVisible="False">
+                  MaxWidth="390">
       <ItemsControl.ItemsPanel>
         <ItemsPanelTemplate>
           <StackPanel Spacing="8" />
@@ -128,15 +135,24 @@
                   BorderBrush="{StaticResource CfBorderStrong}"
                   BorderThickness="1"
                   CornerRadius="8"
-                  ClipToBounds="True">
-            <Grid ColumnDefinitions="4,*">
+                  ClipToBounds="True"
+                  BoxShadow="0 8 24 0 #66000000">
+            <Grid ColumnDefinitions="4,*,Auto">
               <Border Grid.Column="0" Background="{Binding AccentBrush}" />
               <TextBlock Grid.Column="1"
                          Text="{Binding Message}"
                          Foreground="{StaticResource CfTextPrimary}"
                          FontSize="12"
                          TextWrapping="Wrap"
+                         VerticalAlignment="Center"
                          Padding="12,9" />
+              <Button Grid.Column="2"
+                      Classes="cf-btn cf-btn-sm"
+                      Content="{Binding ActionLabel}"
+                      Command="{Binding ActionCommand}"
+                      IsVisible="{Binding HasAction}"
+                      VerticalAlignment="Center"
+                      Margin="0,0,8,0" />
             </Grid>
           </Border>
         </DataTemplate>

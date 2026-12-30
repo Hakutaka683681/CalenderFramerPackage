@@ -39,6 +39,8 @@ public partial class App : Avalonia.Application
         services.AddSingleton<VectorPdfExporter>();
         services.AddSingleton<IExportService, ExportCoordinator>();
         services.AddSingleton<AppDataPaths>(_ => new AppDataPaths());
+        services.AddSingleton<LocalFileAppSettingsRepository>();
+        services.AddSingleton<IAppSettingsRepository>(sp => sp.GetRequiredService<LocalFileAppSettingsRepository>());
         services.AddSingleton<LocalFileProjectRepository>(sp =>
             new LocalFileProjectRepository(
                 sp.GetRequiredService<AppDataPaths>(),
@@ -59,7 +61,8 @@ public partial class App : Avalonia.Application
                 debounceMs: 1200,
                 dispatchToUi: action => Dispatcher.UIThread.CheckAccess()
                     ? RunInline(action)
-                    : Dispatcher.UIThread.InvokeAsync(action).GetTask()));
+                    : Dispatcher.UIThread.InvokeAsync(action).GetTask(),
+                settingsRepository: sp.GetRequiredService<IAppSettingsRepository>()));
         services.AddSingleton<ToastNotificationService>();
         services.AddSingleton<AvaloniaDialogService>();
         services.AddSingleton<IDialogService>(sp => sp.GetRequiredService<AvaloniaDialogService>());

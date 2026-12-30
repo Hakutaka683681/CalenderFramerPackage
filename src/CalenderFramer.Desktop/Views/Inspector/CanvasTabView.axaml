@@ -235,5 +235,12 @@
         </StackPanel>
       </Border>
     </StackPanel>
+
+    <Button Classes="cf-btn cf-btn-sm"
+            Content="このタブの設定をリセット"
+            HorizontalAlignment="Right"
+            Margin="0,4,0,0"
+            Command="{Binding ResetCanvasSettingsCommand}"
+            ToolTip.Tip="用紙 A4 縦・300dpi・mm・塗りたし 0mm・白背景に戻します（Ctrl+Zで取消可）" />
   </StackPanel>
 </UserControl>

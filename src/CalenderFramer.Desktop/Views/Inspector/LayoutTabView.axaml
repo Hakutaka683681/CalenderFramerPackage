@@ -462,5 +462,20 @@
                  TextWrapping="Wrap"
                  LineHeight="18" />
     </Border>
+
+    <Grid ColumnDefinitions="*,*" ColumnSpacing="8" Margin="0,4,0,0">
+      <Button Grid.Column="0"
+              Classes="cf-btn cf-btn-sm"
+              Content="レイアウトをリセット"
+              HorizontalAlignment="Stretch"
+              Command="{Binding ResetLayoutSettingsCommand}"
+              ToolTip.Tip="配置・フチ・比率・余白・角丸・枠線・コラージュ・キャプションを初期値に戻します" />
+      <Button Grid.Column="1"
+              Classes="cf-btn cf-btn-sm"
+              Content="表紙設定をリセット"
+              HorizontalAlignment="Stretch"
+              Command="{Binding ResetCoverSettingsCommand}"
+              ToolTip.Tip="表紙写真は保持したまま表紙設定を初期値に戻します" />
+    </Grid>
   </StackPanel>
 </UserControl>

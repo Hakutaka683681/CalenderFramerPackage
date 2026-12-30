@@ -515,4 +515,11 @@ public sealed partial class LabelTabViewModel : ObservableObject, IDisposable
                 _store.Notify(StateChangeScope.All);
             });
     }
+
+    [RelayCommand]
+    private void ResetLabelSettings()
+    {
+        _store.ResetLabelSettings();
+        _toast.Show("表記設定を初期値へ戻しました（Ctrl+Zで取消可）");
+    }
 }

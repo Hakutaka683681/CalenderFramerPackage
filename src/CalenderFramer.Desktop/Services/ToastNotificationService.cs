@@ -12,7 +12,12 @@ public sealed class ToastNotificationService
 
     public ObservableCollection<ToastItem> Items { get; } = [];
 
-    public void Show(string message, string level = "ok", int durationMs = 3600)
+    public void Show(
+        string message,
+        string level = "ok",
+        int durationMs = 3600,
+        string? actionLabel = null,
+        Action? actionCallback = null)
     {
         var brush = level switch
         {
@@ -20,7 +25,19 @@ public sealed class ToastNotificationService
             "error" => ErrorBrush,
             _ => OkBrush
         };
-        var item = new ToastItem(Guid.NewGuid(), message, brush);
+        var id = Guid.NewGuid();
+        var item = new ToastItem(
+            id,
+            message,
+            brush,
+            actionLabel,
+            actionCallback is not null
+                ? () =>
+                {
+                    RemoveById(id);
+                    actionCallback();
+                }
+                : null);
 
         Dispatcher.UIThread.Post(() =>
         {
@@ -29,9 +46,8 @@ public sealed class ToastNotificationService
         });
     }
 
-    private async Task RemoveAfterDelayAsync(Guid id, int durationMs)
+    private void RemoveById(Guid id)
     {
-        await Task.Delay(Math.Max(800, durationMs));
         Dispatcher.UIThread.Post(() =>
         {
             var existing = Items.FirstOrDefault(x => x.Id == id);
@@ -40,5 +56,11 @@ public sealed class ToastNotificationService
                 Items.Remove(existing);
             }
         });
+    }
+
+    private async Task RemoveAfterDelayAsync(Guid id, int durationMs)
+    {
+        await Task.Delay(Math.Max(800, durationMs));
+        RemoveById(id);
     }
 }

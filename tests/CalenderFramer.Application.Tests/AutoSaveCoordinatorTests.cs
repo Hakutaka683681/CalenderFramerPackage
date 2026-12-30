@@ -205,4 +205,103 @@ public sealed class AutoSaveCoordinatorTests
         await coord.ClearDraftNowAsync();
         repo.ClearCount.Should().Be(1);
     }
+
+    private sealed class FakeAppSettingsRepository : IAppSettingsRepository
+    {
+        public AppSettings Stored { get; set; } = new();
+
+        public Task<AppSettings> LoadAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult(Stored.Clone());
+
+        public Task SaveAsync(AppSettings settings, CancellationToken cancellationToken = default)
+        {
+            Stored = settings.Clone();
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task AutoRestoreMode_RestoresSeamlessly_AndRelinksMissingPhotoWithOriginalAssignment()
+    {
+        var relinkFile = Path.GetTempFileName();
+        try
+        {
+            using var store = new CalendarStore();
+            var repo = new FakeProjectRepository();
+            var loader = new FakeImageLoader();
+            var settingsRepo = new FakeAppSettingsRepository
+            {
+                Stored = new AppSettings { RestoreMode = StartupRestoreMode.AutoRestore }
+            };
+
+            var draftState = CalendarState.CreateInitial();
+            draftState.Year = 2031;
+            draftState.PhotoOrder.Add("miss1");
+            draftState.Sheets[2].Slots[0] = new PhotoSlot("miss1", PhotoTransform.Default with { Zoom = 1.4, RotationDeg = 90 });
+
+            repo.StoredDraft = new DraftLoadResult(
+                DateTimeOffset.UtcNow,
+                StateSnapshot.Capture(draftState),
+                [new DraftPhotoMetaRecord("miss1", "moved.jpg", 1200, 900, null, @"C:\moved\old.jpg", null)],
+                new Dictionary<string, string>());
+
+            DraftRestoreResult? eventPayload = null;
+            using var coord = new AutoSaveCoordinator(store, repo, loader, debounceMs: 40, settingsRepository: settingsRepo);
+            coord.AutoRestoredOnStartup += res => eventPayload = res;
+
+            await coord.InitializeAsync();
+            coord.WasAutoRestoredOnStartup.Should().BeTrue();
+            coord.ShowRestoreBanner.Should().BeFalse();
+            store.State.Year.Should().Be(2031);
+            eventPayload.Should().NotBeNull();
+            eventPayload!.SkippedCount.Should().Be(1);
+            coord.MissingPhotos.Should().HaveCount(1);
+
+            // 再リンクすると元の ID・スロット割当・調整値（Zoom=1.4, Rotation=90）まで完全復元
+            await coord.RelinkMissingPhotoAsync("miss1", relinkFile);
+            coord.HasMissingPhotos.Should().BeFalse();
+            store.State.PhotoAssets.Should().ContainKey("miss1");
+            store.State.Sheets[2].Slots[0].PhotoId.Should().Be("miss1");
+            store.State.Sheets[2].Slots[0].PhotoTransform.Zoom.Should().BeApproximately(1.4, 1e-6);
+            store.State.Sheets[2].Slots[0].PhotoTransform.RotationDeg.Should().Be(90);
+        }
+        finally
+        {
+            if (File.Exists(relinkFile))
+            {
+                File.Delete(relinkFile);
+            }
+        }
+    }
+
+    [Fact]
+    public async Task AlwaysNewMode_StartsClean_ButKeepsDraftForManualRestore()
+    {
+        using var store = new CalendarStore();
+        var repo = new FakeProjectRepository();
+        var loader = new FakeImageLoader();
+        var settingsRepo = new FakeAppSettingsRepository
+        {
+            Stored = new AppSettings { RestoreMode = StartupRestoreMode.AlwaysNew }
+        };
+
+        var draftState = CalendarState.CreateInitial();
+        draftState.Year = 2033;
+        repo.StoredDraft = new DraftLoadResult(
+            DateTimeOffset.UtcNow,
+            StateSnapshot.Capture(draftState),
+            [],
+            new Dictionary<string, string>());
+
+        using var coord = new AutoSaveCoordinator(store, repo, loader, debounceMs: 40, settingsRepository: settingsRepo);
+        await coord.InitializeAsync();
+
+        store.State.Year.Should().Be(CalendarState.CreateInitial().Year);
+        coord.ShowRestoreBanner.Should().BeFalse();
+        coord.AutoSaveSuspended.Should().BeFalse();
+        coord.HasPendingDraft.Should().BeTrue("manual restore should still be available");
+
+        await coord.RestorePendingDraftAsync();
+        store.State.Year.Should().Be(2033);
+    }
 }

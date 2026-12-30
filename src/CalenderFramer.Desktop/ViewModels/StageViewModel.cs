@@ -36,6 +36,7 @@ public sealed partial class StageViewModel : ObservableObject, IDisposable
 
     private readonly CalendarStore _store;
     private readonly AutoSaveCoordinator _autoSave;
+    private readonly IDialogService? _dialogService;
     private readonly ToastNotificationService _toast;
 
     [ObservableProperty]
@@ -84,16 +85,27 @@ public sealed partial class StageViewModel : ObservableObject, IDisposable
     private string _restoreBannerText = string.Empty;
 
     [ObservableProperty]
+    private bool _showMissingPhotosBanner;
+
+    [ObservableProperty]
+    private string _missingPhotosHeaderText = string.Empty;
+
+    [ObservableProperty]
+    private IReadOnlyList<MissingPhotoItemViewModel> _missingPhotoItems = [];
+
+    [ObservableProperty]
     private string _footerRightText = "出力予想サイズ (300 dpi): 2480 × 3508 px";
 
     public StageViewModel(
         CalendarStore store,
         AutoSaveCoordinator autoSave,
-        ToastNotificationService toast)
+        ToastNotificationService toast,
+        IDialogService? dialogService = null)
     {
         _store = store;
         _autoSave = autoSave;
         _toast = toast;
+        _dialogService = dialogService;
 
         SyncAutoSaveStatus();
         autoSave.StatusChanged += OnAutoSaveStatusChanged;
@@ -198,10 +210,60 @@ public sealed partial class StageViewModel : ObservableObject, IDisposable
         }
     }
 
+    [RelayCommand]
+    private void DismissAllMissingPhotos()
+    {
+        _autoSave.DismissAllMissingPhotos();
+        _toast.Show("欠落写真の通知を閉じました");
+    }
+
+    private async Task RelinkMissingPhotoAsync(DraftPhotoMetaRecord meta)
+    {
+        if (_dialogService is null)
+        {
+            return;
+        }
+
+        var path = await _dialogService.PickSinglePhotoFileAsync($"「{meta.Name}」の再リンク先を選択");
+        if (string.IsNullOrWhiteSpace(path))
+        {
+            return;
+        }
+
+        try
+        {
+            await _autoSave.RelinkMissingPhotoAsync(meta.Id, path);
+            _toast.Show($"「{meta.Name}」を再リンクして元の枠へ復元しました");
+        }
+        catch (Exception ex)
+        {
+            _toast.Show(string.IsNullOrWhiteSpace(ex.Message) ? "写真の再リンクに失敗しました" : ex.Message, "error");
+        }
+    }
+
     private void SyncAutoSaveStatus()
     {
-        ShowRestoreBanner = _autoSave.HasPendingDraft;
+        ShowRestoreBanner = _autoSave.ShowRestoreBanner;
         RestoreBannerText = _autoSave.RestoreBannerText;
+
+        var missing = _autoSave.MissingPhotos;
+        ShowMissingPhotosBanner = missing.Count > 0;
+        MissingPhotosHeaderText = $"前回の写真 {missing.Count} 枚が見つかりませんでした。再リンクするかスキップして続行できます。";
+        MissingPhotoItems = missing
+            .Select(meta =>
+            {
+                var hint = string.IsNullOrWhiteSpace(meta.OriginalFilePath)
+                    ? "元パス不明"
+                    : meta.OriginalFilePath;
+                return new MissingPhotoItemViewModel(
+                    meta.Id,
+                    meta.Name,
+                    hint,
+                    relinkAction: () => _ = RelinkMissingPhotoSafeAsync(meta),
+                    skipAction: () => _autoSave.DismissMissingPhoto(meta.Id));
+            })
+            .ToArray();
+
         AutosaveStatusText = _autoSave.StatusText;
         AutosaveStatusForeground = _autoSave.StatusKind switch
         {
@@ -209,6 +271,18 @@ public sealed partial class StageViewModel : ObservableObject, IDisposable
             AutoSaveStatusKind.Saving => StatusSavingFg,
             _ => StatusNeutralFg
         };
+    }
+
+    private async Task RelinkMissingPhotoSafeAsync(DraftPhotoMetaRecord meta)
+    {
+        try
+        {
+            await RelinkMissingPhotoAsync(meta);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Trace.TraceWarning($"RelinkMissingPhotoSafeAsync failed: {ex.Message}");
+        }
     }
 
     public void HandlePoolPhotoDrop(string photoId, int? hitSlotIndex)

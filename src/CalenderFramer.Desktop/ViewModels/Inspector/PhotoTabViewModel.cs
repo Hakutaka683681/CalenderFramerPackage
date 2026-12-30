@@ -420,4 +420,18 @@ public sealed partial class PhotoTabViewModel : ObservableObject, IDisposable
             _syncing = false;
         }
     }
+
+    [RelayCommand]
+    private void ResetCurrentSheetAdjustments()
+    {
+        _store.ResetCurrentSheetPhotoAdjustments(includeZoomAndPan: true);
+        _toast.Show("このシート全枠の写真調整をリセットしました（Ctrl+Zで取消可）");
+    }
+
+    [RelayCommand]
+    private void ClearCurrentSheetAssignments()
+    {
+        _store.ClearCurrentSheetAssignments();
+        _toast.Show("このシートの割当とキャプションを解除しました（Ctrl+Zで取消可）");
+    }
 }

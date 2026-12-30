@@ -1,5 +1,6 @@
 using Avalonia.Media;
 using CalenderFramer.Application.Abstractions;
+using CalenderFramer.Application.Services;
 using CalenderFramer.Application.State;
 using CalenderFramer.Core.Constants;
 using CalenderFramer.Core.Export;
@@ -28,6 +29,7 @@ public sealed partial class ExportModalViewModel : ObservableObject
     private readonly CalendarStore _store;
     private readonly IExportService _exportService;
     private readonly IDialogService _dialogService;
+    private readonly AutoSaveCoordinator? _autoSave;
     private readonly ToastNotificationService _toast;
     private CancellationTokenSource? _cts;
 
@@ -113,12 +115,14 @@ public sealed partial class ExportModalViewModel : ObservableObject
         CalendarStore store,
         IExportService exportService,
         IDialogService dialogService,
-        ToastNotificationService toast)
+        ToastNotificationService toast,
+        AutoSaveCoordinator? autoSave = null)
     {
         _store = store;
         _exportService = exportService;
         _dialogService = dialogService;
         _toast = toast;
+        _autoSave = autoSave;
     }
 
     partial void OnJpgQualityPercentChanged(double value)
@@ -132,6 +136,12 @@ public sealed partial class ExportModalViewModel : ObservableObject
         if (IsExporting)
         {
             return;
+        }
+
+        if (_autoSave is not null)
+        {
+            _format = _autoSave.CurrentSettings.LastExportFormat;
+            JpgQualityPercent = Math.Clamp(_autoSave.CurrentSettings.LastJpegQuality, 70, 100);
         }
 
         ProgressPercent = 0;
@@ -200,7 +210,8 @@ public sealed partial class ExportModalViewModel : ObservableObject
         var isZip = ExportFileNaming.WillProduceZipArchive(state, _format, _scope, isEditingCover);
         var suggestedName = ExportFileNaming.GetDefaultFileName(state, _format, _scope, isEditingCover);
 
-        var destPath = await _dialogService.PickSaveExportFileAsync(suggestedName, _format, isZip);
+        var initialDir = _autoSave?.CurrentSettings.LastExportDirectory;
+        var destPath = await _dialogService.PickSaveExportFileAsync(suggestedName, _format, isZip, initialDir);
         if (string.IsNullOrWhiteSpace(destPath))
         {
             return;
@@ -222,15 +233,28 @@ public sealed partial class ExportModalViewModel : ObservableObject
 
         try
         {
+            var jpgQuality = Math.Clamp((int)Math.Round(JpgQualityPercent), 70, 100);
             var request = new ExportRequest(
                 Format: _format,
                 Scope: _scope,
                 SelectedSheetIndex: state.SelectedSheetIndex,
                 IsEditingCover: isEditingCover,
                 DestinationFilePath: destPath,
-                JpegQuality: Math.Clamp((int)Math.Round(JpgQualityPercent), 70, 100));
+                JpegQuality: jpgQuality);
 
             var result = await _exportService.ExportAsync(state, request, progress, _cts.Token);
+
+            if (_autoSave is not null)
+            {
+                var dir = Path.GetDirectoryName(result.OutputFilePath) ?? string.Empty;
+                var savedFormat = _format;
+                await _autoSave.UpdateSettingsAsync(s =>
+                {
+                    s.LastExportFormat = savedFormat;
+                    s.LastJpegQuality = jpgQuality;
+                    s.LastExportDirectory = dir;
+                });
+            }
 
             var doneMsg = _format switch
             {
@@ -240,7 +264,13 @@ public sealed partial class ExportModalViewModel : ObservableObject
             };
             IsExporting = false;
             IsOpen = false;
-            _toast.Show(doneMsg);
+            var outPath = result.OutputFilePath;
+            _toast.Show(
+                doneMsg,
+                level: "ok",
+                durationMs: 6500,
+                actionLabel: "フォルダを開く",
+                actionCallback: () => _dialogService.RevealFileInExplorer(outPath));
         }
         catch (OperationCanceledException)
         {

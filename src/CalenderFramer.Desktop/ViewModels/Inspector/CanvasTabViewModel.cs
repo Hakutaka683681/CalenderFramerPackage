@@ -444,4 +444,11 @@ public sealed partial class CanvasTabViewModel : ObservableObject, IDisposable
                 selected => _store.SetBackgroundColor(selected)))
             .ToArray();
     }
+
+    [RelayCommand]
+    private void ResetCanvasSettings()
+    {
+        _store.ResetCanvasSettings();
+        _toast.Show("キャンバス設定を初期値へ戻しました（Ctrl+Zで取消可）");
+    }
 }

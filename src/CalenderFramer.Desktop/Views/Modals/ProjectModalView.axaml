@@ -26,7 +26,7 @@
                   Content="✕"
                   Command="{Binding CloseModalCommand}"
                   ToolTip.Tip="閉じる" />
-          <TextBlock Text="保存・復元 / テンプレート管理"
+          <TextBlock Text="保存・復元 / 環境設定 / テンプレート管理"
                      Foreground="{StaticResource CfTextPrimary}"
                      FontSize="15"
                      FontWeight="Bold"
@@ -50,14 +50,14 @@
       <ScrollViewer HorizontalScrollBarVisibility="Disabled"
                     VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="18,16" Spacing="14">
-          <!-- 1. ローカル下書き自動保存 -->
+          <!-- 1. 下書き自動保存・起動時復元・環境設定 -->
           <Border Classes="cf-inspector-section">
             <StackPanel>
               <Border Background="#8C1E293B"
                       BorderBrush="{StaticResource CfBorderSubtle}"
                       BorderThickness="0,0,0,1"
                       Padding="10,8">
-                <TextBlock Text="1. 下書き自動保存（ローカルストレージ）"
+                <TextBlock Text="1. 下書き保存・起動時復元・環境設定"
                            Foreground="{StaticResource CfTextSecondary}"
                            FontSize="12"
                            FontWeight="Bold" />
@@ -75,6 +75,62 @@
                           Content="下書きを削除"
                           HorizontalAlignment="Stretch"
                           Command="{Binding ClearDraftNowCommand}" />
+                </Grid>
+
+                <Button Classes="cf-btn"
+                        Content="前回の保存セッションを手動復元"
+                        HorizontalAlignment="Stretch"
+                        IsVisible="{Binding CanManualRestoreDraft}"
+                        Command="{Binding ManualRestoreDraftCommand}" />
+
+                <StackPanel Spacing="5">
+                  <TextBlock Classes="cf-field-label" Text="起動時の復元モード" />
+                  <Border Classes="cf-segmented">
+                    <Grid ColumnDefinitions="*,*,*">
+                      <Button Grid.Column="0"
+                              Classes="cf-seg-btn"
+                              Classes.active="{Binding IsRestoreModeAuto}"
+                              Content="自動復元 (推奨)"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Center"
+                              Command="{Binding SetRestoreModeCommand}"
+                              CommandParameter="auto-restore" />
+                      <Button Grid.Column="1"
+                              Classes="cf-seg-btn"
+                              Classes.active="{Binding IsRestoreModeConfirm}"
+                              Content="確認バナー"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Center"
+                              Command="{Binding SetRestoreModeCommand}"
+                              CommandParameter="confirm-banner" />
+                      <Button Grid.Column="2"
+                              Classes="cf-seg-btn"
+                              Classes.active="{Binding IsRestoreModeNew}"
+                              Content="常に新規起動"
+                              HorizontalAlignment="Stretch"
+                              HorizontalContentAlignment="Center"
+                              Command="{Binding SetRestoreModeCommand}"
+                              CommandParameter="always-new" />
+                    </Grid>
+                  </Border>
+                </StackPanel>
+
+                <CheckBox Classes="cf-checkbox"
+                          IsChecked="{Binding BackupPhotosToCache, Mode=TwoWay}"
+                          Content="元写真をアプリ内キャッシュにもバックアップ保存（移動・削除時の保護）" />
+
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                  <TextBlock Grid.Column="0"
+                             Classes="cf-field-hint"
+                             Text="{Binding ExportDirectoryHintText}"
+                             TextTrimming="CharacterEllipsis"
+                             ToolTip.Tip="{Binding ExportDirectoryHintText}"
+                             VerticalAlignment="Center" />
+                  <Button Grid.Column="1"
+                          Classes="cf-btn cf-btn-sm"
+                          Content="出力先クリア"
+                          IsEnabled="{Binding HasLastExportDirectory}"
+                          Command="{Binding ClearExportDirectoryCommand}" />
                 </Grid>
               </StackPanel>
             </StackPanel>

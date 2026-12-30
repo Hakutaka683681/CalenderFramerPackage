@@ -67,4 +67,5 @@ dotnet publish src/CalenderFramer.Desktop/CalenderFramer.Desktop.csproj -c Relea
 | `v0.4`〜`v0.8` | Skia 統合描画・ダークテーマ 3 ペイン UI・4 タブインスペクタ・EXIF・PDF/JPG/PNG/ZIP 出力・永続化・テンプレート管理（GitHub Releases Pre-release 公開） |
 | `v0.9` | HTML `v2.0` 全 14 セクションパリティ回帰網・リソースリーク修正・実 PDF 目視/ラスタ検証・`win-x64` 試験パッケージ確認（機能引き継ぎ完了） |
 | `v1.0` | リファクタリング専用枠（機能追加なし・UI 折返し/テーマ統一・スレッド安全自動保存・Single-File 化・安定版リリース） |
-| `v1.1`〜 | パッケージ版独自機能（次回起動完全復元、粒度別リセット ほか） |
+| `v1.1` | パッケージ版中核拡張（`PKG-01` 次回起動完全セッション復元/再リンク/`.bak` 保護、`PKG-02` 3 階層粒度別リセット、`PKG-05` 出力先記憶、`PKG-17` 環境設定基礎、`PKG-18` Inno Setup スクリプト） |
+| `v1.2`〜 | 作業効率・印刷強化（`.cfproj` プロジェクトファイル、フォルダ一括読込、直接印刷、並列書出、俯瞰一覧 ほか） |

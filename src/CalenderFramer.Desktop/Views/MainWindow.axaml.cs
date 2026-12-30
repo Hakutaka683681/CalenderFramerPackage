@@ -36,12 +36,44 @@ public partial class MainWindow : Window
             await RunUiAsync(() => _viewModel?.LoadAndAddFilesAsync(paths) ?? Task.CompletedTask, "写真の読み込みに失敗しました");
 
         Opened += async (_, _) =>
-            await RunUiAsync(() => _viewModel?.InitializePersistenceAsync() ?? Task.CompletedTask, "下書き確認に失敗しました");
+            await RunUiAsync(async () =>
+            {
+                if (_viewModel is null)
+                {
+                    return;
+                }
+
+                await _viewModel.InitializePersistenceAsync();
+                ApplySavedWindowGeometry(_viewModel.CurrentAppSettings);
+            }, "下書き確認に失敗しました");
+    }
+
+    private void ApplySavedWindowGeometry(CalenderFramer.Core.Models.AppSettings s)
+    {
+        if (s.WindowWidth.HasValue && s.WindowHeight.HasValue)
+        {
+            Width = Math.Max(MinWidth, s.WindowWidth.Value);
+            Height = Math.Max(MinHeight, s.WindowHeight.Value);
+        }
+
+        if (s.WindowX.HasValue && s.WindowY.HasValue && Screens.All.Count > 0)
+        {
+            var pt = new PixelPoint(s.WindowX.Value, s.WindowY.Value);
+            if (Screens.All.Any(sc => sc.WorkingArea.Contains(pt)))
+            {
+                Position = pt;
+            }
+        }
+
+        if (s.WindowMaximized)
+        {
+            WindowState = WindowState.Maximized;
+        }
     }
 
     private async void OnWindowClosing(object? sender, WindowClosingEventArgs e)
     {
-        if (_flushCompleted || _viewModel is null || !_viewModel.HasPendingAutoSave)
+        if (_flushCompleted || _viewModel is null)
         {
             return;
         }
@@ -55,11 +87,21 @@ public partial class MainWindow : Window
         _isFlushingOnClose = true;
         try
         {
-            await _viewModel.FlushPendingAutoSaveAsync();
+            var isMax = WindowState == WindowState.Maximized;
+            double? w = isMax ? null : Width;
+            double? h = isMax ? null : Height;
+            int? x = isMax ? null : Position.X;
+            int? y = isMax ? null : Position.Y;
+            await _viewModel.SaveUiSettingsAsync(w, h, x, y, isMax);
+
+            if (_viewModel.HasPendingAutoSave)
+            {
+                await _viewModel.FlushPendingAutoSaveAsync();
+            }
         }
         catch (Exception ex)
         {
-            System.Diagnostics.Trace.TraceWarning($"FlushPendingAutoSaveAsync on close failed: {ex.Message}");
+            System.Diagnostics.Trace.TraceWarning($"Save/Flush on close failed: {ex.Message}");
         }
         finally
         {

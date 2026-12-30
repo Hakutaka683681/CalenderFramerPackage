@@ -5,7 +5,7 @@
     <AssemblyName>CalenderFramer.Desktop</AssemblyName>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <ApplicationTitle>CalenderFramer Desktop</ApplicationTitle>
-    <Version>1.0.0</Version>
+    <Version>1.1.0</Version>
     <!-- 案 A: Single-File パッケージ化設定（dotnet publish 時に適用・Assets/Fonts と licenses は外出し保持） -->
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>

@@ -235,6 +235,73 @@ public sealed partial class CalendarStore : IDisposable
         Notify(StateChangeScope.All);
     }
 
+    /// <summary>
+    /// 起動復元時に欠落していた写真を再リンクし、元 ID・元スロット割当・調整値を復元する（PKG-01）。
+    /// </summary>
+    public void RelinkRestoredPhoto(PhotoAssetMeta relinkedAsset, StateSnapshot sourceSnapshot)
+    {
+        RecordUndoPoint();
+        var id = relinkedAsset.Id;
+        State.PhotoAssets[id] = relinkedAsset;
+        _assetArchive.Remove(id);
+
+        if (!State.PhotoOrder.Contains(id, StringComparer.Ordinal))
+        {
+            var targetIdx = Array.IndexOf(sourceSnapshot.PhotoOrder, id);
+            if (targetIdx >= 0 && targetIdx <= State.PhotoOrder.Count)
+            {
+                State.PhotoOrder.Insert(targetIdx, id);
+            }
+            else
+            {
+                State.PhotoOrder.Add(id);
+            }
+        }
+
+        if (string.Equals(sourceSnapshot.Cover.PhotoId, id, StringComparison.Ordinal)
+            && string.IsNullOrEmpty(State.Cover.PhotoId))
+        {
+            State.Cover.PhotoId = id;
+            State.Cover.PhotoTransform = sourceSnapshot.Cover.PhotoTransform.Normalize();
+        }
+
+        foreach (var mode in Enum.GetValues<CalendarMode>())
+        {
+            var srcArr = sourceSnapshot.AssignmentsByMode.GetValueOrDefault(mode);
+            if (srcArr is null)
+            {
+                continue;
+            }
+
+            if (!State.AssignmentsByMode.TryGetValue(mode, out var dstArr) || dstArr is null)
+            {
+                continue;
+            }
+
+            var limit = Math.Min(srcArr.Length, dstArr.Length);
+            for (var i = 0; i < limit; i++)
+            {
+                for (var si = 0; si < AppConstants.MaxCollageSlots; si++)
+                {
+                    var srcSlot = SlotAccessor.GetSlot(srcArr[i], si);
+                    var dstSlot = SlotAccessor.GetSlot(dstArr[i], si);
+                    if (string.Equals(srcSlot.PhotoId, id, StringComparison.Ordinal)
+                        && string.IsNullOrEmpty(dstSlot.PhotoId))
+                    {
+                        dstArr[i].Slots[si] = srcSlot;
+                        if (mode == State.Mode && i < State.Sheets.Count)
+                        {
+                            State.Sheets[i].Slots[si] = srcSlot;
+                        }
+                    }
+                }
+            }
+        }
+
+        SyncCurrentAssignments();
+        Notify(StateChangeScope.All);
+    }
+
     public void GcRetiredAssets()
     {
         if (_assetArchive.Count == 0)

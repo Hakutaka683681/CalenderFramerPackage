@@ -4,6 +4,7 @@ using CalenderFramer.Application.Services;
 using CalenderFramer.Application.State;
 using CalenderFramer.Core.Constants;
 using CalenderFramer.Core.Export;
+using CalenderFramer.Core.Models;
 using CalenderFramer.Core.Serialization;
 using CalenderFramer.Desktop.Services;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -18,6 +19,7 @@ public sealed partial class ProjectModalViewModel : ObservableObject, IDisposabl
     private readonly AutoSaveCoordinator _autoSave;
     private readonly IDialogService _dialogService;
     private readonly ToastNotificationService _toast;
+    private bool _syncingSettings;
     private bool _disposed;
 
     [ObservableProperty]
@@ -28,6 +30,27 @@ public sealed partial class ProjectModalViewModel : ObservableObject, IDisposabl
 
     [ObservableProperty]
     private string _draftStatusHintText = string.Empty;
+
+    [ObservableProperty]
+    private bool _canManualRestoreDraft;
+
+    [ObservableProperty]
+    private bool _isRestoreModeAuto = true;
+
+    [ObservableProperty]
+    private bool _isRestoreModeConfirm;
+
+    [ObservableProperty]
+    private bool _isRestoreModeNew;
+
+    [ObservableProperty]
+    private bool _backupPhotosToCache = true;
+
+    [ObservableProperty]
+    private string _exportDirectoryHintText = "出力先フォルダ: 未記憶（OS 既定）";
+
+    [ObservableProperty]
+    private bool _hasLastExportDirectory;
 
     [ObservableProperty]
     private string _newTemplateName = string.Empty;
@@ -88,6 +111,90 @@ public sealed partial class ProjectModalViewModel : ObservableObject, IDisposabl
             ? $"最終保存: {AutoSaveCoordinator.FormatDateTimeShort(_autoSave.LastDraftSavedAtUtc.Value)}"
             : "保存済み下書きなし";
         DraftStatusHintText = $"{savedLabel} ・ 保存先: {modeLabel} ・ 編集後 1.2秒で自動保存します。";
+        CanManualRestoreDraft = _autoSave.HasPendingDraft;
+
+        var st = _autoSave.CurrentSettings;
+        _syncingSettings = true;
+        try
+        {
+            IsRestoreModeAuto = st.RestoreMode == StartupRestoreMode.AutoRestore;
+            IsRestoreModeConfirm = st.RestoreMode == StartupRestoreMode.ConfirmBanner;
+            IsRestoreModeNew = st.RestoreMode == StartupRestoreMode.AlwaysNew;
+            BackupPhotosToCache = st.BackupPhotosToCache;
+            HasLastExportDirectory = !string.IsNullOrWhiteSpace(st.LastExportDirectory);
+            ExportDirectoryHintText = HasLastExportDirectory
+                ? $"記憶中の出力先: {st.LastExportDirectory}"
+                : "記憶中の出力先: 未設定（OS 既定）";
+        }
+        finally
+        {
+            _syncingSettings = false;
+        }
+    }
+
+    partial void OnBackupPhotosToCacheChanged(bool value)
+    {
+        if (_syncingSettings)
+        {
+            return;
+        }
+
+        _ = _autoSave.UpdateSettingsAsync(s => s.BackupPhotosToCache = value);
+    }
+
+    [RelayCommand]
+    private async Task SetRestoreModeAsync(string modeKey)
+    {
+        var mode = EnumWireExtensions.ParseStartupRestoreMode(modeKey);
+        await _autoSave.UpdateSettingsAsync(s => s.RestoreMode = mode);
+        UpdateDraftStatusHint();
+        var label = mode switch
+        {
+            StartupRestoreMode.ConfirmBanner => "確認バナー",
+            StartupRestoreMode.AlwaysNew => "常に新規起動",
+            _ => "自動復元（推奨）"
+        };
+        _toast.Show($"起動時復元モードを「{label}」に変更しました");
+    }
+
+    [RelayCommand]
+    private async Task ClearExportDirectoryAsync()
+    {
+        await _autoSave.UpdateSettingsAsync(s => s.LastExportDirectory = string.Empty);
+        UpdateDraftStatusHint();
+        _toast.Show("記憶していた出力先フォルダをクリアしました");
+    }
+
+    [RelayCommand]
+    private async Task ManualRestoreDraftAsync()
+    {
+        if (IsBusy || !_autoSave.HasPendingDraft)
+        {
+            return;
+        }
+
+        IsBusy = true;
+        try
+        {
+            var res = await _autoSave.RestorePendingDraftAsync();
+            Close();
+            if (res.SkippedCount > 0)
+            {
+                _toast.Show($"前回の作業を復元しました（写真 {res.RestoredCount} 枚 / {res.SkippedCount} 枚欠落）", "warn");
+            }
+            else
+            {
+                _toast.Show($"前回の作業を復元しました（写真 {res.RestoredCount} 枚）");
+            }
+        }
+        catch (Exception ex)
+        {
+            _toast.Show(string.IsNullOrWhiteSpace(ex.Message) ? "セッション復元に失敗しました" : ex.Message, "error");
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 
     public void Dispose()
@@ -124,6 +231,16 @@ public sealed partial class ProjectModalViewModel : ObservableObject, IDisposabl
             return;
         }
 
+        var ok = await _dialogService.ConfirmAsync(
+            "保存済み下書きの削除",
+            "ローカルに保存されている復元セッション（下書き・バックアップ）を削除しますか？\n※現在画面上の編集内容とマイテンプレートは保持されます。",
+            confirmLabel: "削除する",
+            isDanger: true);
+        if (!ok)
+        {
+            return;
+        }
+
         IsBusy = true;
         try
         {
@@ -145,6 +262,16 @@ public sealed partial class ProjectModalViewModel : ObservableObject, IDisposabl
     private async Task ClearDraftNowAsync()
     {
         if (IsBusy)
+        {
+            return;
+        }
+
+        var ok = await _dialogService.ConfirmAsync(
+            "保存済み下書きの削除",
+            "ローカルに保存されている復元セッション（下書き・バックアップ）を削除しますか？\n※現在画面上の編集内容とマイテンプレートは保持されます。",
+            confirmLabel: "削除する",
+            isDanger: true);
+        if (!ok)
         {
             return;
         }
@@ -231,6 +358,16 @@ public sealed partial class ProjectModalViewModel : ObservableObject, IDisposabl
     private async Task SaveMyTemplateAsync()
     {
         if (IsBusy)
+        {
+            return;
+        }
+
+        var ok = await _dialogService.ConfirmAsync(
+            "保存済み下書きの削除",
+            "ローカルに保存されている復元セッション（下書き・バックアップ）を削除しますか？\n※現在画面上の編集内容とマイテンプレートは保持されます。",
+            confirmLabel: "削除する",
+            isDanger: true);
+        if (!ok)
         {
             return;
         }

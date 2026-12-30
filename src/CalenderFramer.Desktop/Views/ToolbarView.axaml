@@ -149,20 +149,47 @@
                   Margin="0,2,0,2"
                   VerticalAlignment="Center">
         <Button Classes="cf-btn"
-                Padding="9,4"
+                Padding="8,4"
                 FontSize="12"
-                Content="保存 / テンプレ"
+                Content="保存 / 設定"
                 Command="{Binding OpenProjectModalCommand}"
-                ToolTip.Tip="下書き保存・設定JSON入出力・テンプレート管理" />
+                ToolTip.Tip="下書き保存・起動時復元/環境設定・設定JSON入出力・テンプレート管理" />
         <Button Classes="cf-btn"
-                Padding="9,4"
+                Padding="8,4"
                 FontSize="12"
-                Content="＋ 写真を追加"
+                Content="リセット ▾"
+                ToolTip.Tip="設定・写真調整・割当・プロジェクトを粒度別にリセット（編集系はCtrl+Zで取消可）">
+          <Button.Flyout>
+            <MenuFlyout Placement="BottomEdgeAlignedLeft">
+              <MenuItem Header="キャンバス設定をリセット" Command="{Binding ResetCanvasSettingsCommand}" />
+              <MenuItem Header="表記設定をリセット..." Command="{Binding ResetLabelSettingsCommand}" />
+              <MenuItem Header="文字サイズ倍率を 100% にリセット" Command="{Binding ResetFontScalesCommand}" />
+              <MenuItem Header="レイアウト設定をリセット" Command="{Binding ResetLayoutSettingsCommand}" />
+              <MenuItem Header="表紙設定をリセット（写真保持）" Command="{Binding ResetCoverSettingsCommand}" />
+              <Separator />
+              <MenuItem Header="選択シートの全枠を調整リセット" Command="{Binding ResetCurrentSheetPhotoAdjustmentsCommand}" />
+              <MenuItem Header="全シート・表紙を一括調整リセット..." Command="{Binding ResetAllSheetsPhotoAdjustmentsCommand}" />
+              <Separator />
+              <MenuItem Header="選択シートの割当・キャプションを解除" Command="{Binding ClearCurrentSheetAssignmentsCommand}" />
+              <MenuItem Header="全シートの割当をクリア（プール保持）..." Command="{Binding ClearAllSheetAssignmentsCommand}" />
+              <MenuItem Header="写真プールを空にする（設計保持）..." Command="{Binding ClearPhotoPoolCommand}" />
+              <Separator />
+              <MenuItem Header="新規プロジェクト（全初期化）..." Command="{Binding ResetEntireProjectCommand}" />
+              <MenuItem Header="保存済み復元セッションを削除..." Command="{Binding ClearSavedDraftCommand}" />
+            </MenuFlyout>
+          </Button.Flyout>
+        </Button>
+        <Button Classes="cf-btn"
+                Padding="8,4"
+                FontSize="12"
+                Content="＋ 写真"
+                ToolTip.Tip="写真を追加"
                 Command="{Binding AddPhotosCommand}" />
         <Button Classes="cf-btn cf-btn-primary"
-                Padding="10,4"
+                Padding="9,4"
                 FontSize="12"
-                Content="書き出し (PDF/JPG/PNG)"
+                Content="書き出し"
+                ToolTip.Tip="書き出し (PDF/JPG/PNG)"
                 Command="{Binding OpenExportModalCommand}" />
       </StackPanel>
     </WrapPanel>
